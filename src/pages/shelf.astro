@@ -26,7 +26,7 @@ const status: Record<string, string> = {
     <div class="section-stack">
       <section data-category="books" aria-labelledby="books">
         <h2 id="books">书单</h2>
-        <ul class="entry-list">
+        <ul class="entry-list entry-grid">
           {shelf.books.map((item) => (
             <li>
               <h3>{item.title}</h3>
@@ -39,7 +39,7 @@ const status: Record<string, string> = {
       </section>
       <section data-category="games" aria-labelledby="games">
         <h2 id="games">游戏</h2>
-        <ul class="entry-list">
+        <ul class="entry-list entry-grid">
           {shelf.games.map((item) => (
             <li>
               <h3>{item.title}</h3>
@@ -52,7 +52,7 @@ const status: Record<string, string> = {
       </section>
       <section data-category="badminton" aria-labelledby="badminton">
         <h2 id="badminton">羽毛球</h2>
-        <ul class="entry-list">
+        <ul class="entry-list entry-grid">
           {[...shelf.badminton].sort((a, b) => b.date.localeCompare(a.date)).map((item) => (
             <li>
               <h3>{item.title}</h3>

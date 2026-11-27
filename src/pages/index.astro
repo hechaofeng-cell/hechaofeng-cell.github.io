@@ -27,7 +27,7 @@ const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric',
     <SectionHeading id="now-heading" label="NOW" title="此刻近况">
       <span class="section-meta" lang="en">Updated {updated}</span>
     </SectionHeading>
-    <div class="card-grid">
+    <div class="card-grid card-grid-now">
       {now.items.map((item) => (
         <article class="card">
           <p class="card-label" lang="en">{item.label}</p>

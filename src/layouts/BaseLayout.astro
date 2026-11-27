@@ -38,7 +38,7 @@ const email = emailUrl(site.email);
   </head>
   <body>
     <a class="skip-link" href="#main">跳到正文</a>
-    <header class="site-header container">
+    <header class:list={['site-header', 'container', { 'container-wide': wide }]}>
       <a class="wordmark" href="/" aria-label={`${site.name} 首页`}>{site.name}</a>
       <nav aria-label="主导航">
         {links.map(([href, label]) => {
@@ -56,10 +56,10 @@ const email = emailUrl(site.email);
         </button>
       </nav>
     </header>
-    <main id="main" class:list={['container', { 'container-wide': wide }]}>
+    <main id="main" class:list={['site-main', 'container', { 'container-wide': wide }]}>
       <slot />
     </main>
-    <footer class="site-footer container">
+    <footer class:list={['site-footer', 'container', { 'container-wide': wide }]}>
       <span>© 2026 {site.name} · Quietly built</span>
       <nav aria-label="页脚导航">
         {github && <a href={github}>GitHub</a>}

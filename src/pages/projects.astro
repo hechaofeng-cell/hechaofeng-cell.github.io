@@ -13,7 +13,7 @@ const projects: Project[] = projectsData;
     <p>课题里用到的脚本，以及课余慢慢写的小工具。</p>
   </header>
   <section class="page-content" aria-label="项目列表">
-    <ul class="entry-list">
+    <ul class="entry-list entry-grid">
       {projects.map((project) => {
         const github = webUrl(project.githubUrl);
         const demo = webUrl(project.demoUrl);
