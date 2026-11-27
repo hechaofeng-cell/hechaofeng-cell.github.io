@@ -1,10 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
 import type { Shelf } from '../lib/site-data';
 import FilterBar from '../components/FilterBar.astro';
 import shelfData from '../data/shelf.json';
 
 const shelf: Shelf = shelfData;
+const shelfMeta = `${shelf.books.length} BOOKS · ${shelf.games.length} GAMES · ${shelf.badminton.length} MATCHES`;
 
 const options = [
   { value: 'books', label: '书单 Books' },
@@ -17,18 +19,25 @@ const status: Record<string, string> = {
 };
 ---
 <BaseLayout title="生活角落">
-  <header class="page-header">
-    <h1>生活角落</h1>
-    <p>最近翻过的书、玩过的游戏和打球时记下的几件小事。</p>
-  </header>
-  <div class="page-content" data-filter-scope>
+  <PageHero
+    scene="arc"
+    eyebrow="BOOKS · GAMES · BADMINTON"
+    meta={shelfMeta}
+    title="生活角落"
+    subtitle="最近翻过的书、玩过的游戏和打球时记下的几件小事。"
+    hint="轻点背景，划出一道羽毛球高远球弧线"
+  />
+  <div class="page-content page-body" data-filter-scope data-reveal>
     <FilterBar label="筛选生活角落" options={options} />
     <div class="section-stack">
       <section data-category="books" aria-labelledby="books">
-        <h2 id="books" data-studio-add="book">书单</h2>
+        <div class="shelf-section-head">
+          <h2 id="books" data-studio-add="book">书单</h2>
+          <span class="section-meta" lang="en">{String(shelf.books.length).padStart(2, '0')} VOLUMES</span>
+        </div>
         <ul class="entry-list entry-grid" data-studio-shelf-list="books">
           {shelf.books.map((item) => (
-            <li data-studio-book={item.id}>
+            <li class="book-card" data-book-status={item.status} data-studio-book={item.id}>
               <h3>{item.title}</h3>
               <p class="entry-meta"><span>{item.author}</span><span>{status[item.status]}</span><span class="tag">{item.lang}</span></p>
               <p class="entry-description">{item.note}</p>
@@ -38,12 +47,15 @@ const status: Record<string, string> = {
         {shelf.books.length === 0 && <p class="card-note">还没有书单记录。</p>}
       </section>
       <section data-category="games" aria-labelledby="games">
-        <h2 id="games" data-studio-add="game">游戏</h2>
+        <div class="shelf-section-head">
+          <h2 id="games" data-studio-add="game">游戏</h2>
+          <span class="section-meta" lang="en">{String(shelf.games.length).padStart(2, '0')} TITLES</span>
+        </div>
         <ul class="entry-list entry-grid" data-studio-shelf-list="games">
           {shelf.games.map((item) => (
             <li data-studio-game={item.id}>
               <h3>{item.title}</h3>
-              <p class="entry-meta"><span>{item.platform}</span><span>{item.status === 'finished' ? '已通关' : status[item.status]}</span></p>
+              <p class="entry-meta"><span class="tag">{item.platform}</span><span>{item.status === 'finished' ? '已通关' : status[item.status]}</span></p>
               <p class="entry-description">{item.note}</p>
             </li>
           ))}
@@ -51,7 +63,10 @@ const status: Record<string, string> = {
         {shelf.games.length === 0 && <p class="card-note">还没有游戏记录。</p>}
       </section>
       <section data-category="badminton" aria-labelledby="badminton">
-        <h2 id="badminton" data-studio-add="badminton">羽毛球</h2>
+        <div class="shelf-section-head">
+          <h2 id="badminton" data-studio-add="badminton">羽毛球</h2>
+          <span class="section-meta" lang="en">{String(shelf.badminton.length).padStart(2, '0')} LOGS</span>
+        </div>
         <ul class="entry-list entry-grid" data-studio-shelf-list="badminton">
           {[...shelf.badminton].sort((a, b) => b.date.localeCompare(a.date)).map((item) => (
             <li data-studio-badminton={item.id}>

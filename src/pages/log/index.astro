@@ -1,22 +1,30 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
 import FilterBar from '../../components/FilterBar.astro';
 import { logTags } from '../../lib/content-format';
 import { getLogs } from '../../lib/log';
 
 const entries = await getLogs();
+const logMeta = `${String(entries.length).padStart(2, '0')} ENTRIES · ENGLISH / READING / CODE / LIFE`;
 ---
 <BaseLayout title="随记">
-  <header class="page-header">
-    <h1 data-studio-add="log">随记</h1>
-    <p>几句摘录，几页读书笔记，还有一些日常。</p>
-  </header>
-  <div class="page-content" data-filter-scope>
+  <PageHero
+    scene="rain"
+    eyebrow="NOTES & EXCERPTS"
+    meta={logMeta}
+    title="随记"
+    subtitle="几句摘录，几页读书笔记，还有一些安静的日常。"
+    hint="轻移鼠标拨开窗边细雨，轻点纸面晕开一滴淡墨"
+    addKind="log"
+  />
+  <div class="page-content page-body" data-filter-scope data-reveal>
     <FilterBar label="筛选随记" options={logTags.map((tag) => ({ value: tag, label: tag }))} />
-    <ul class="entry-list" data-studio-log-list>
+    <ul class="log-timeline" data-studio-log-list>
       {entries.map(({ id, data }) => (
-        <li data-category={data.tag} data-studio-log={`${id}.md`}>
-          <article>
+        <li class="log-timeline-item" data-category={data.tag} data-studio-log={`${id}.md`}>
+          <span class="log-timeline-dot" aria-hidden="true"></span>
+          <article class="log-timeline-card">
             <p class="entry-meta"><time datetime={data.date}>{data.date.replaceAll('-', '.')}</time><span class="tag">{data.tag}</span></p>
             <h2><a href={`/log/${id}/`}>{data.title}</a></h2>
             {data.excerpt && <p class="entry-description">{data.excerpt}</p>}

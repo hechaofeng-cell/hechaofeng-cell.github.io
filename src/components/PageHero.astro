@@ -1,0 +1,39 @@
+---
+interface Props {
+  scene: 'blueprint' | 'arc' | 'rain' | 'orbit';
+  eyebrow: string;
+  meta?: string;
+  title: string;
+  subtitle?: string;
+  hint?: string;
+  addKind?: string;
+  aboutIntro?: boolean;
+  compact?: boolean;
+}
+
+const {
+  scene,
+  eyebrow,
+  meta,
+  title,
+  subtitle,
+  hint,
+  addKind,
+  aboutIntro = false,
+  compact = false,
+} = Astro.props;
+---
+<section class:list={['hero-stage', 'page-stage', { 'page-stage-compact': compact }]} data-hero-stage>
+  <canvas class="hero-canvas" data-ambient-canvas data-scene={scene} aria-hidden="true"></canvas>
+  <div class="hero-inner container" data-studio-about-intro={aboutIntro ? '' : undefined}>
+    <slot name="before" />
+    <div class="hero-meta-bar page-meta-bar">
+      <p class="eyebrow" lang="en">{eyebrow}</p>
+      {meta && <span class="hero-clock" lang="en">{meta}</span>}
+    </div>
+    <h1 class="page-stage-title" data-studio-add={addKind}>{title}</h1>
+    {subtitle && <p class="page-stage-sub">{subtitle}</p>}
+    <slot />
+    {hint && <p class="hero-hint page-stage-hint" data-canvas-hint aria-hidden="true">{hint}</p>}
+  </div>
+</section>

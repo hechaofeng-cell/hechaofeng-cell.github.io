@@ -1,6 +1,7 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
 import { getLogs } from '../../lib/log';
 
 export async function getStaticPaths() {
@@ -22,24 +23,35 @@ const { Content } = await render(entry);
 const { data } = entry;
 ---
 <BaseLayout title={data.title} description={data.excerpt}>
-  <article class="page-content" data-studio-log-article={`${entry.id}.md`}>
-    <header class="page-header article-header">
-      <a class="text-link" href="/log/">← 返回随记</a>
-      <h1>{data.title}</h1>
-      <p class="entry-meta"><time datetime={data.date}>{data.date.replaceAll('-', '.')}</time><span class="tag">{data.tag}</span></p>
-    </header>
-    {data.quote && (
-      <figure class="quote" lang={data.tag === 'English' ? 'en' : undefined}>
-        <blockquote>{data.quote}</blockquote>
-        {data.quoteAuthor && <figcaption>— {data.quoteAuthor}</figcaption>}
-      </figure>
-    )}
-    <div class:list={['prose', { 'article-body': data.quote }]}><Content /></div>
-    {(previous || next) && (
-      <nav class="article-nav" aria-label="相邻随记">
-        {previous && <a href={`/log/${previous.id}/`} rel="prev"><span class="section-meta">← 上一篇</span><br />{previous.data.title}</a>}
-        {next && <a href={`/log/${next.id}/`} rel="next"><span class="section-meta">下一篇 →</span><br />{next.data.title}</a>}
-      </nav>
-    )}
+  <article data-studio-log-article={`${entry.id}.md`}>
+    <PageHero
+      scene="rain"
+      eyebrow={`LOG · ${data.tag.toUpperCase()}`}
+      meta={data.date.replaceAll('-', '.')}
+      title={data.title}
+      compact={true}
+    >
+      <div slot="before" class="article-back">
+        <a class="text-link" href="/log/">← 返回随记</a>
+      </div>
+      <div class="article-header">
+        <p class="entry-meta"><time datetime={data.date}>{data.date.replaceAll('-', '.')}</time><span class="tag">{data.tag}</span></p>
+      </div>
+    </PageHero>
+    <div class="page-content page-body">
+      {data.quote && (
+        <figure class="quote" lang={data.tag === 'English' ? 'en' : undefined}>
+          <blockquote>{data.quote}</blockquote>
+          {data.quoteAuthor && <figcaption>— {data.quoteAuthor}</figcaption>}
+        </figure>
+      )}
+      <div class:list={['prose', { 'article-body': data.quote }]}><Content /></div>
+      {(previous || next) && (
+        <nav class="article-nav" aria-label="相邻随记">
+          {previous && <a href={`/log/${previous.id}/`} rel="prev"><span class="section-meta">← 上一篇</span><br />{previous.data.title}</a>}
+          {next && <a href={`/log/${next.id}/`} rel="next"><span class="section-meta">下一篇 →</span><br />{next.data.title}</a>}
+        </nav>
+      )}
+    </div>
   </article>
 </BaseLayout>

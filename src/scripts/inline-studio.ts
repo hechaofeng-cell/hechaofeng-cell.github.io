@@ -1105,10 +1105,12 @@ function updateLogDom(
 
   const fullLogList = document.querySelector<HTMLElement>('[data-studio-log-list]');
   if (fullLogList) {
-    const li = el('li');
+    const li = el('li', 'log-timeline-item');
     li.dataset.category = entry.tag;
     li.dataset.studioLog = filename;
-    const art = el('article');
+    const dot = el('span', 'log-timeline-dot');
+    dot.setAttribute('aria-hidden', 'true');
+    const art = el('article', 'log-timeline-card');
     const meta = el('p', 'entry-meta');
     const t = el('time', '', entry.date.replaceAll('-', '.'));
     t.setAttribute('datetime', entry.date);
@@ -1120,10 +1122,10 @@ function updateLogDom(
     art.append(meta, h2);
     if (entry.excerpt) art.append(el('p', 'entry-description', entry.excerpt));
     if (entry.quote) art.append(el('blockquote', 'quote quote-preview', entry.quote));
-    li.append(art);
+    li.append(dot, art);
     decorateLogRow(li);
     fullLogList.prepend(li);
-    flashElement(li);
+    flashElement(art);
   }
 }
 

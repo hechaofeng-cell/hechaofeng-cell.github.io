@@ -1,26 +1,37 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
 import type { Project } from '../lib/site-data';
 import TagList from '../components/TagList.astro';
 import projectsData from '../data/projects.json';
 import { webUrl } from '../lib/public-links';
 
 const projects: Project[] = projectsData;
+const metaCount = `${String(projects.length).padStart(2, '0')} PROJECTS · CODE & TOOLS`;
 ---
 <BaseLayout title="编程项目">
-  <header class="page-header">
-    <h1 data-studio-add="project">编程项目</h1>
-    <p>课题里用到的脚本，以及课余慢慢写的小工具。</p>
-  </header>
-  <section class="page-content" aria-label="项目列表">
+  <PageHero
+    scene="blueprint"
+    eyebrow="CODE & CRAFT"
+    meta={metaCount}
+    title="编程项目"
+    subtitle="课题里用到的脚本，以及课余慢慢写的小工具。"
+    hint="移动鼠标点亮工程坐标网格，轻点背景发出扫描脉冲"
+    addKind="project"
+  />
+  <section class="page-content page-body" aria-label="项目列表" data-reveal>
     <ul class="entry-list entry-grid" data-studio-projects-list>
-      {projects.map((project) => {
+      {projects.map((project, index) => {
         const github = webUrl(project.githubUrl);
         const demo = webUrl(project.demoUrl);
         return (
           <li id={project.id} data-studio-project={project.id}>
             <article>
-              <div class="entry-meta"><time datetime={String(project.year)}>{project.year}</time><span>{project.status}</span></div>
+              <div class="entry-meta project-meta-top">
+                <span class="card-index" lang="en">P—{String(index + 1).padStart(2, '0')}</span>
+                <time datetime={String(project.year)}>{project.year}</time>
+                <span class="status-pill"><i aria-hidden="true"></i>{project.status}</span>
+              </div>
               <h2>{project.title}</h2>
               <p class="entry-description">{project.summary}</p>
               <TagList tags={project.tags} />
