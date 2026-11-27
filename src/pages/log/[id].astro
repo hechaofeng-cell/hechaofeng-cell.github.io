@@ -22,7 +22,7 @@ const { Content } = await render(entry);
 const { data } = entry;
 ---
 <BaseLayout title={data.title} description={data.excerpt}>
-  <article class="page-content">
+  <article class="page-content" data-studio-log-article={`${entry.id}.md`}>
     <header class="page-header article-header">
       <a class="text-link" href="/log/">← 返回随记</a>
       <h1>{data.title}</h1>

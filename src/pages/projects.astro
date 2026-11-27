@@ -9,16 +9,16 @@ const projects: Project[] = projectsData;
 ---
 <BaseLayout title="编程项目">
   <header class="page-header">
-    <h1>编程项目</h1>
+    <h1 data-studio-add="project">编程项目</h1>
     <p>课题里用到的脚本，以及课余慢慢写的小工具。</p>
   </header>
   <section class="page-content" aria-label="项目列表">
-    <ul class="entry-list entry-grid">
+    <ul class="entry-list entry-grid" data-studio-projects-list>
       {projects.map((project) => {
         const github = webUrl(project.githubUrl);
         const demo = webUrl(project.demoUrl);
         return (
-          <li id={project.id}>
+          <li id={project.id} data-studio-project={project.id}>
             <article>
               <div class="entry-meta"><time datetime={String(project.year)}>{project.year}</time><span>{project.status}</span></div>
               <h2>{project.title}</h2>

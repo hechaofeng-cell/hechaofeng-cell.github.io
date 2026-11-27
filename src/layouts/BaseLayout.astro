@@ -2,6 +2,7 @@
 import site from '../data/site.json';
 import { emailUrl, webUrl } from '../lib/public-links';
 import '../styles/global.css';
+import '../styles/inline-studio.css';
 
 interface Props {
   title?: string;
@@ -17,7 +18,12 @@ const github = webUrl(site.github);
 const email = emailUrl(site.email);
 ---
 <!doctype html>
-<html lang="zh-CN">
+<html
+  lang="zh-CN"
+  data-repo-owner={site.repo.owner}
+  data-repo-name={site.repo.name}
+  data-repo-branch={site.repo.branch}
+>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -93,5 +99,10 @@ const email = emailUrl(site.email);
         if (!manual) applyTheme(matches ? 'dark' : 'light');
       });
     </script>
+    {!noindex && (
+      <script>
+        import '../scripts/inline-studio';
+      </script>
+    )}
   </body>
 </html>

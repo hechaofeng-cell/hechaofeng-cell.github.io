@@ -8,14 +8,14 @@ const entries = await getLogs();
 ---
 <BaseLayout title="随记">
   <header class="page-header">
-    <h1>随记</h1>
+    <h1 data-studio-add="log">随记</h1>
     <p>几句摘录，几页读书笔记，还有一些日常。</p>
   </header>
   <div class="page-content" data-filter-scope>
     <FilterBar label="筛选随记" options={logTags.map((tag) => ({ value: tag, label: tag }))} />
-    <ul class="entry-list">
+    <ul class="entry-list" data-studio-log-list>
       {entries.map(({ id, data }) => (
-        <li data-category={data.tag}>
+        <li data-category={data.tag} data-studio-log={`${id}.md`}>
           <article>
             <p class="entry-meta"><time datetime={data.date}>{data.date.replaceAll('-', '.')}</time><span class="tag">{data.tag}</span></p>
             <h2><a href={`/log/${id}/`}>{data.title}</a></h2>

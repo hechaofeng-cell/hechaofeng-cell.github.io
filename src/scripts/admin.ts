@@ -22,6 +22,7 @@ function byId<T extends HTMLElement>(id: string): T {
 const connection = byId<HTMLFormElement>('connection');
 const connectionFields = byId<HTMLFieldSetElement>('connection-fields');
 const disconnect = byId<HTMLButtonElement>('disconnect');
+const goInlineStudio = byId<HTMLAnchorElement>('go-inline-studio');
 const connectionStatus = byId('connection-status');
 const workspace = byId('admin-workspace');
 const workspaceFields = byId<HTMLFieldSetElement>('workspace-fields');
@@ -215,6 +216,7 @@ async function connect(candidate: Session) {
     fillLog();
     workspace.hidden = false;
     disconnect.hidden = false;
+    goInlineStudio.hidden = false;
 
     let status = `已连接 ${repo.owner}/${repo.name}（${repo.branch}），内容已更新。`;
     try {
@@ -244,6 +246,7 @@ function clearSession() {
   const input = connection.elements.namedItem('token');
   if (input instanceof HTMLInputElement) input.value = '';
   disconnect.hidden = true;
+  goInlineStudio.hidden = true;
   workspace.hidden = true;
   publishStatus.hidden = true;
   publishLinks.replaceChildren();
@@ -417,6 +420,7 @@ for (const [key, form] of editorForms) {
 const cached = cachedSession();
 connectionFields.disabled = false;
 disconnect.hidden = !cached;
+goInlineStudio.hidden = !cached;
 if (cached) {
   fillConnection(cached);
   void connect(cached);

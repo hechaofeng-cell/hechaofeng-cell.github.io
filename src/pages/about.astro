@@ -11,32 +11,32 @@ const github = webUrl(site.github);
 const email = emailUrl(site.email);
 ---
 <BaseLayout title={about.headline}>
-  <header class="page-header"><h1>{about.headline}</h1></header>
+  <header class="page-header" data-studio-about-intro><h1>{about.headline}</h1></header>
   <div class="page-content section-stack">
-    <div class="prose">{about.paragraphs.map((paragraph) => <p>{paragraph}</p>)}</div>
+    <div class="prose" data-studio-about-prose>{about.paragraphs.map((paragraph) => <p>{paragraph}</p>)}</div>
     <section>
-      <h2>习惯角落</h2>
-      <div class="card-grid">
-        {about.habits.map((habit) => (
-          <article class="card"><h3>{habit.title}</h3><p class="card-note">{habit.note}</p></article>
+      <h2 data-studio-add="habit">习惯角落</h2>
+      <div class="card-grid" data-studio-habits-list>
+        {about.habits.map((habit, index) => (
+          <article class="card" data-studio-habit={index}><h3>{habit.title}</h3><p class="card-note">{habit.note}</p></article>
         ))}
       </div>
     </section>
     <section>
-      <h2>常用工具</h2>
-      <ul class="entry-list">
-        {about.skills.map((group) => (
-          <li><h3>{group.title}</h3><p class="entry-description">{group.items.join(' · ')}</p></li>
+      <h2 data-studio-add="skill">常用工具</h2>
+      <ul class="entry-list" data-studio-skills-list>
+        {about.skills.map((group, index) => (
+          <li data-studio-skill={index}><h3>{group.title}</h3><p class="entry-description">{group.items.join(' · ')}</p></li>
         ))}
       </ul>
     </section>
-    <section>
+    <section data-studio-about-colophon>
       <h2>关于这个小站</h2>
       <p>{about.colophon}</p>
     </section>
     {(github || email) && (
       <section>
-        <h2>联系方式</h2>
+        <h2 data-studio-contact>联系方式</h2>
         <div class="entry-links">
           {github && <a class="text-link" href={github}>GitHub</a>}
           {email && <a class="text-link" href={email}>{site.email}</a>}

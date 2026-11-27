@@ -17,7 +17,7 @@ const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric',
   .format(new Date(`${now.updatedAt.replace('.', '-')}-01T00:00:00Z`));
 ---
 <BaseLayout>
-  <section class="home-hero">
+  <section class="home-hero" data-studio-hero>
     <p class="eyebrow" lang="en">{site.eyebrow}</p>
     <h1>{site.heroTitle}</h1>
     <p>{site.heroIntro}</p>
@@ -29,7 +29,7 @@ const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric',
     </SectionHeading>
     <div class="card-grid card-grid-now">
       {now.items.map((item) => (
-        <article class="card">
+        <article class="card" data-studio-now-item={item.label}>
           <p class="card-label" lang="en">{item.label}</p>
           <h3>{item.title}</h3>
           <p class="card-note">{item.note}</p>
@@ -40,12 +40,12 @@ const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric',
 
   {featured.length > 0 && (
     <section class="home-section" aria-labelledby="projects-heading">
-      <SectionHeading id="projects-heading" label="PROJECTS" title="精选项目">
+      <SectionHeading id="projects-heading" label="PROJECTS" title="精选项目" addKind="project">
         <a class="section-meta" href="/projects/">全部项目 →</a>
       </SectionHeading>
-      <div class="card-grid">
+      <div class="card-grid" data-studio-home-projects>
         {featured.map((project) => (
-          <article class="card">
+          <article class="card" data-studio-project={project.id}>
             <h3><a href={`/projects/#${encodeURIComponent(project.id)}`}>{project.title}</a></h3>
             <p class="card-note">{project.summary}</p>
             <TagList tags={project.tags} />
@@ -62,12 +62,12 @@ const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric',
   )}
 
   <section class="home-section" aria-labelledby="log-heading">
-    <SectionHeading id="log-heading" label="LOG" title="最近随记">
+    <SectionHeading id="log-heading" label="LOG" title="最近随记" addKind="log">
       <a class="section-meta" href="/log/">查看全部 →</a>
     </SectionHeading>
-    <ul class="log-list">
+    <ul class="log-list" data-studio-home-logs>
       {logs.map(({ id, data }) => (
-        <li class="log-row">
+        <li class="log-row" data-studio-log={`${id}.md`}>
           <time datetime={data.date}>{data.date.replaceAll('-', '.')}</time>
           <span class="tag">{data.tag}</span>
           <a href={`/log/${id}/`}>{data.title}</a>
