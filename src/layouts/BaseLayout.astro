@@ -1,0 +1,97 @@
+---
+import site from '../data/site.json';
+import { emailUrl, webUrl } from '../lib/public-links';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  wide?: boolean;
+}
+
+const { title, description = site.description, noindex = false, wide = false } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '');
+const links = [['/projects/', 'Projects'], ['/shelf/', 'Shelf'], ['/log/', 'Log'], ['/about/', 'About']];
+const github = webUrl(site.github);
+const email = emailUrl(site.email);
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem('theme'); } catch {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <title>{title ? `${title} · ${site.name}` : site.title}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header class="site-header container">
+      <a class="wordmark" href="/" aria-label={`${site.name} 首页`}>{site.name}</a>
+      <nav aria-label="主导航">
+        {links.map(([href, label]) => {
+          const section = href.slice(0, -1);
+          return <a href={href} aria-current={path === section ? 'page' : path.startsWith(href) ? 'location' : undefined}>{label}</a>;
+        })}
+        <button class="theme-toggle" type="button" aria-label="切换深夜模式" aria-pressed="false" data-theme-toggle>
+          <svg class="moon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20.9 13.5A9 9 0 0 1 10.5 3.1 9 9 0 1 0 20.9 13.5Z"/>
+          </svg>
+          <svg class="sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>
+          </svg>
+        </button>
+      </nav>
+    </header>
+    <main id="main" class:list={['container', { 'container-wide': wide }]}>
+      <slot />
+    </main>
+    <footer class="site-footer container">
+      <span>© 2026 {site.name} · Quietly built</span>
+      <nav aria-label="页脚导航">
+        {github && <a href={github}>GitHub</a>}
+        {email && <a href={email}>Email</a>}
+        <a href="/about/">About</a>
+      </nav>
+    </footer>
+    <script>
+      const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+      const media = window.matchMedia('(prefers-color-scheme: dark)');
+      const root = document.documentElement;
+      let manual = false;
+      try {
+        const saved = localStorage.getItem('theme');
+        manual = saved === 'dark' || saved === 'light';
+      } catch {}
+
+      function applyTheme(theme: 'dark' | 'light') {
+        root.dataset.theme = theme;
+        button?.setAttribute('aria-pressed', String(theme === 'dark'));
+      }
+
+      applyTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
+      button?.addEventListener('click', () => {
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        manual = true;
+        applyTheme(next);
+        try { localStorage.setItem('theme', next); } catch {}
+      });
+      media.addEventListener('change', ({ matches }) => {
+        if (!manual) applyTheme(matches ? 'dark' : 'light');
+      });
+    </script>
+  </body>
+</html>

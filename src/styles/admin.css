@@ -1,0 +1,69 @@
+.admin-card {
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.admin-card > h2 { margin-bottom: 12px; font-size: 1.08rem; }
+.admin-stack { display: grid; gap: 13px; }
+.admin-help { color: var(--ink-2); font-size: .82rem; font-weight: 400; }
+.admin-card > .admin-help { margin-top: 10px; }
+.admin-status { margin-top: 8px; color: var(--accent); }
+.admin-status:empty { display: none; }
+.admin-status[data-error], .publish-status[data-error] p, .danger { color: #96583f; }
+[data-theme="dark"] :is(.admin-status[data-error], .publish-status[data-error] p, .danger) { color: #d39a7c; }
+.admin-card details { margin-top: 10px; color: var(--ink-2); font-size: .86rem; }
+.admin-card summary { width: fit-content; cursor: pointer; }
+.admin-card ol { margin-bottom: 0; padding-left: 1.5em; overflow-wrap: anywhere; }
+.admin-card code { font: .85em var(--font-mono); }
+.admin-card fieldset, #workspace-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.admin-card label { display: block; color: var(--ink); font-size: .88rem; }
+.admin-card input:not([type="checkbox"]), .admin-card textarea, .admin-card select {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.admin-card select, .admin-card input { min-width: 0; }
+.admin-card textarea { resize: vertical; }
+.admin-card input[type="checkbox"] { accent-color: var(--accent); }
+.admin-card :disabled { cursor: default; }
+.admin-card button:disabled { opacity: .63; }
+.admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.repository-fields { grid-template-columns: 1fr 1.6fr .72fr; }
+.admin-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.admin-actions:empty { display: none; }
+.publish-status { margin-top: 14px; overflow-wrap: anywhere; }
+.publish-status .admin-actions { font-size: .84rem; }
+#admin-workspace { margin-top: 22px; }
+#admin-workspace .filter-bar { margin-bottom: 13px; }
+#admin-workspace [role="tab"] span { font-size: .74rem; }
+#workspace-fields [role="tabpanel"] { min-width: 0; }
+.markdown-editor { font-family: var(--font-mono); }
+.admin-preview {
+  min-height: 155px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.admin-card fieldset.record {
+  display: grid;
+  gap: 8px;
+  margin-block: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.record legend { padding-inline: 4px; color: var(--ink-2); font-size: .84rem; }
+.record > button, .record-group > button { justify-self: start; }
+.record label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: 7px; }
+.record-group { display: grid; gap: 5px; }
+.record-group h3 { font-size: .95rem; }
+.admin-card[data-editor] h2 { margin: 0; }
+@media (max-width: 520px) { .admin-grid { grid-template-columns: 1fr; } }

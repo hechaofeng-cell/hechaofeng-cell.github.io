@@ -1,0 +1,11 @@
+{
+  "name": "He.",
+  "title": "He. — 个人数字客厅",
+  "description": "一名研二学生的个人小站，记录编程项目、阅读、羽毛球与日常随记。",
+  "eyebrow": "GRAD STUDENT · CODE · BADMINTON · READING",
+  "heroTitle": "你好，这里是我的数字客厅。",
+  "heroIntro": "一名研二学生，平时写代码、打羽毛球，偶尔打打游戏。正在慢慢养成看书和学英语的习惯，这里用来安静地安放近况、作品和零碎的思考。",
+  "github": "https://github.com/hechaofeng-cell",
+  "email": "",
+  "repo": { "owner": "hechaofeng-cell", "name": "hechaofeng-cell.github.io", "branch": "main" }
+}

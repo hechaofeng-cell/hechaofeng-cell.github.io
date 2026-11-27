@@ -1,0 +1,36 @@
+---
+interface Props {
+  label: string;
+  options: { value: string; label: string }[];
+}
+const { label, options } = Astro.props;
+---
+<div class="filter-bar" role="group" aria-label={label} data-filter-bar hidden>
+  <button type="button" data-filter="all" aria-pressed="true">全部</button>
+  {options.map((option) => (
+    <button type="button" data-filter={option.value} aria-pressed="false">{option.label}</button>
+  ))}
+</div>
+<script>
+  for (const scope of document.querySelectorAll('[data-filter-scope]')) {
+    const bar = scope.querySelector<HTMLElement>('[data-filter-bar]');
+    if (!bar) continue;
+    const buttons = Array.from(bar.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+    const groups = scope.querySelectorAll<HTMLElement>('[data-category]');
+    const empty = scope.querySelector<HTMLElement>('[data-filter-empty]');
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const selected = button.dataset.filter;
+        for (const option of buttons) option.setAttribute('aria-pressed', String(option === button));
+        let hasResults = false;
+        for (const group of groups) {
+          group.hidden = selected !== 'all' && group.dataset.category !== selected;
+          if (!group.hidden) hasResults = true;
+        }
+        if (empty) empty.hidden = hasResults;
+      });
+    }
+    bar.hidden = false;
+  }
+</script>

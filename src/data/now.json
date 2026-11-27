@@ -1,0 +1,9 @@
+{
+  "updatedAt": "2026.11",
+  "items": [
+    { "label": "Reading", "title": "《原子习惯》与英文原版章节", "note": "每天睡前静心读 20 分钟" },
+    { "label": "Coding", "title": "搭建个人网站与研二课题实验", "note": "把实验步骤写进脚本和记录里" },
+    { "label": "Badminton", "title": "每周两场室内球局", "note": "最近在练反手发球和接发后的第一步" },
+    { "label": "Playing", "title": "慢慢玩几款独立游戏", "note": "有空就继续玩一小段《星际拓荒》" }
+  ]
+}

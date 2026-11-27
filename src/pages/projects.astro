@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import type { Project } from '../lib/site-data';
+import TagList from '../components/TagList.astro';
+import projectsData from '../data/projects.json';
+import { webUrl } from '../lib/public-links';
+
+const projects: Project[] = projectsData;
+---
+<BaseLayout title="编程项目">
+  <header class="page-header">
+    <h1>编程项目</h1>
+    <p>课题里用到的脚本，以及课余慢慢写的小工具。</p>
+  </header>
+  <section class="page-content" aria-label="项目列表">
+    <ul class="entry-list">
+      {projects.map((project) => {
+        const github = webUrl(project.githubUrl);
+        const demo = webUrl(project.demoUrl);
+        return (
+          <li id={project.id}>
+            <article>
+              <div class="entry-meta"><time datetime={String(project.year)}>{project.year}</time><span>{project.status}</span></div>
+              <h2>{project.title}</h2>
+              <p class="entry-description">{project.summary}</p>
+              <TagList tags={project.tags} />
+              {(github || demo) && (
+                <div class="entry-links">
+                  {github && <a class="text-link" href={github}>GitHub <span class="sr-only"> · {project.title}</span></a>}
+                  {demo && <a class="text-link" href={demo}>预览 <span class="sr-only"> · {project.title}</span></a>}
+                </div>
+              )}
+            </article>
+          </li>
+        );
+      })}
+    </ul>
+    {projects.length === 0 && <p class="card-note">还没有项目。</p>}
+  </section>
+</BaseLayout>

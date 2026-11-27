@@ -1,0 +1,18 @@
+{
+  "books": [
+    { "id": "atomic-habits-zh", "title": "原子习惯", "author": "詹姆斯·克利尔", "status": "reading", "lang": "ZH", "note": "把书放到枕边之后，睡前确实多了几次翻开它的机会。" },
+    { "id": "the-little-prince", "title": "The Little Prince", "author": "Antoine de Saint-Exupéry", "status": "reading", "lang": "EN", "note": "读英译本，每次一小节。读完再回头查反复遇到的词。" },
+    { "id": "xiangtu-zhongguo", "title": "乡土中国", "author": "费孝通", "status": "finished", "lang": "ZH", "note": "读完后还回去看了两次《差序格局》，第二遍才读得慢下来。" },
+    { "id": "a-room-of-ones-own", "title": "A Room of One’s Own", "author": "Virginia Woolf", "status": "wishlist", "lang": "EN", "note": "想留到下一个能连续读几个下午的假期。" }
+  ],
+  "games": [
+    { "id": "outer-wilds", "title": "星际拓荒", "platform": "PC", "status": "playing", "note": "每次出发前挑一条传闻，回来再看看线索之间多了几条连接。" },
+    { "id": "celeste", "title": "蔚蓝", "platform": "PC", "status": "finished", "note": "通关后偶尔回前几章，熟悉的跳跃也会有新的手感。" },
+    { "id": "a-short-hike", "title": "A Short Hike", "platform": "Switch", "status": "favorite", "note": "喜欢绕开去山顶的路，在岛上随便走一会儿。" }
+  ],
+  "badminton": [
+    { "id": "receive", "title": "接短发球后的第一步", "date": "2026-11-22", "note": "试着把重心放低一点，接完球顺着回位，比站直了再启动轻松。" },
+    { "id": "doubles", "title": "周末双打", "date": "2026-11-15", "note": "几个中路球都差点让掉。后来提前喊一声，两个人的站位就顺了。" },
+    { "id": "serve", "title": "半筐反手发球", "date": "2026-11-08", "note": "收场前多留了十分钟练发球。盯着对面发球线，比盯着拍面更容易放松。" }
+  ]
+}

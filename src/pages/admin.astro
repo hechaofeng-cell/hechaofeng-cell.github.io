@@ -1,0 +1,116 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import site from '../data/site.json';
+import { logTags } from '../lib/content-format';
+import '../styles/admin.css';
+
+const tabs = [
+  { id: 'log', label: '写随记', english: 'Log' },
+  { id: 'now', label: '改近况', english: 'Now' },
+  { id: 'shelf', label: '管角落', english: 'Shelf' },
+  { id: 'projects', label: '管项目', english: 'Projects' },
+  { id: 'about', label: '关于与设置', english: 'About & Site' },
+];
+---
+<BaseLayout title="发布台" noindex={true} wide={true}>
+  <header class="page-header">
+    <h1>发布台</h1>
+    <p>编辑近况、随记和站点资料，保存后直接提交到 GitHub。</p>
+  </header>
+
+  <section class="admin-card" aria-labelledby="connection-heading">
+    <h2 id="connection-heading">连接仓库</h2>
+    <form id="connection" autocomplete="off">
+      <fieldset id="connection-fields" class="admin-stack" disabled>
+        <label>GitHub Fine-grained PAT
+          <input name="token" type="password" required autocomplete="off" spellcheck="false" />
+        </label>
+        <div class="admin-grid repository-fields">
+          <label>所有者<input name="owner" value={site.repo.owner} required spellcheck="false" /></label>
+          <label>仓库<input name="repo" value={site.repo.name} required spellcheck="false" /></label>
+          <label>分支<input name="branch" value={site.repo.branch} required spellcheck="false" /></label>
+        </div>
+        <div class="admin-actions">
+          <button class="button button-primary" type="submit">连接并验证</button>
+          <button class="button" id="disconnect" type="button" hidden>退出并清除本地令牌</button>
+        </div>
+      </fieldset>
+    </form>
+    <p class="admin-help">令牌只保存在当前浏览器的本地存储中。使用共用设备时，编辑结束后可清除令牌。</p>
+    <p class="admin-status" id="connection-status" role="status"></p>
+    <details>
+      <summary>如何创建发布令牌</summary>
+      <ol>
+        <li>打开 GitHub Settings → Developer settings → Personal access tokens → Fine-grained tokens。</li>
+        <li>选择 Generate new token，填写名称、到期时间和仓库所属账号（Resource owner）。</li>
+        <li>在 Repository access 选择 Only select repositories，勾选 <code>hechaofeng-cell.github.io</code>。</li>
+        <li>在 Repository permissions 设置 Contents 为 Read and write。若要查看部署状态，再设置 Actions 为 Read。生成令牌后复制到上方。</li>
+      </ol>
+    </details>
+  </section>
+
+  <section class="admin-card publish-status" id="publish-status" aria-labelledby="publish-heading" hidden>
+    <h2 id="publish-heading">发布反馈</h2>
+    <p id="publish-message" role="status"></p>
+    <div class="admin-actions" id="publish-links"></div>
+  </section>
+
+  <div id="admin-workspace" class="page-content" hidden>
+    <div class="filter-bar" role="tablist" aria-label="内容编辑">
+      {tabs.map((tab, index) => (
+        <button type="button" id={`tab-${tab.id}`} role="tab" aria-selected={index === 0} aria-controls={`panel-${tab.id}`} tabindex={index === 0 ? 0 : -1}>
+          {tab.label} <span lang="en">{tab.english}</span>
+        </button>
+      ))}
+    </div>
+    <fieldset id="workspace-fields">
+      <section id="panel-log" role="tabpanel" aria-labelledby="tab-log">
+        <form id="log-editor" class="admin-card admin-stack">
+          <label>选择随记<select id="log-file" name="file"><option value="">新建随记</option></select></label>
+          <fieldset id="log-fields" class="admin-stack">
+            <label>标题<input name="title" required /></label>
+            <div class="admin-grid">
+              <label>日期<input name="date" type="date" required /></label>
+              <label>分类<select name="tag">{logTags.map((tag) => <option>{tag}</option>)}</select></label>
+            </div>
+            <label>简介 <span class="admin-help">可选</span><input name="excerpt" /></label>
+            <div class="admin-grid">
+              <label>摘录 <span class="admin-help">可选</span><textarea name="quote" rows="2"></textarea></label>
+              <label>摘录作者 <span class="admin-help">可选</span><input name="quoteAuthor" /></label>
+            </div>
+            <div>
+              <div class="filter-bar editor-modes" role="group" aria-label="随记显示方式">
+                <button type="button" id="edit-mode" aria-pressed="true">编辑</button>
+                <button type="button" id="preview-mode" aria-pressed="false">预览</button>
+              </div>
+              <label id="body-field">Markdown 正文<textarea name="body" class="markdown-editor" rows="10" required></textarea></label>
+              <div id="log-preview" class="prose admin-preview" aria-label="Markdown 预览" tabindex="0" hidden></div>
+            </div>
+            <div class="admin-actions">
+              <button class="button button-primary" type="submit">保存随记</button>
+              <button class="button danger" id="delete-log" type="button" hidden>删除这篇随记</button>
+            </div>
+          </fieldset>
+        </form>
+      </section>
+      <section id="panel-now" role="tabpanel" aria-labelledby="tab-now" hidden>
+        <form class="admin-card admin-stack" data-editor="now"></form>
+      </section>
+      <section id="panel-shelf" role="tabpanel" aria-labelledby="tab-shelf" hidden>
+        <form class="admin-card admin-stack" data-editor="shelf"></form>
+      </section>
+      <section id="panel-projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
+        <form class="admin-card admin-stack" data-editor="projects"></form>
+      </section>
+      <section id="panel-about" class="admin-stack" role="tabpanel" aria-labelledby="tab-about" hidden>
+        <form class="admin-card admin-stack" data-editor="about"></form>
+        <form class="admin-card admin-stack" data-editor="site"></form>
+      </section>
+    </fieldset>
+  </div>
+  <noscript><p class="admin-status">发布台需要 JavaScript 才能连接 GitHub。</p></noscript>
+</BaseLayout>
+
+<script>
+  import '../scripts/admin';
+</script>

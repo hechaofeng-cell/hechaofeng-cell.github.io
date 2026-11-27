@@ -1,0 +1,26 @@
+:root {
+  color-scheme: light;
+  --bg: #FAF8F4;
+  --surface: #F3EFE7;
+  --border: #E5DFD3;
+  --ink: #242320;
+  --ink-2: #666259;
+  --ink-3: #969084;
+  --accent: #4A6B5D;
+  --accent-soft: rgba(74, 107, 93, 0.11);
+  --font-heading: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  --font-body: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --font-mono: "SF Mono", Menlo, ui-monospace, monospace;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #161716;
+  --surface: #1E201E;
+  --border: #2B2E2B;
+  --ink: #E8E6DF;
+  --ink-2: #9E9B92;
+  --ink-3: #6F6D66;
+  --accent: #82A896;
+  --accent-soft: rgba(130, 168, 150, 0.14);
+}

@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import FilterBar from '../../components/FilterBar.astro';
+import { logTags } from '../../lib/content-format';
+import { getLogs } from '../../lib/log';
+
+const entries = await getLogs();
+---
+<BaseLayout title="随记">
+  <header class="page-header">
+    <h1>随记</h1>
+    <p>几句摘录，几页读书笔记，还有一些日常。</p>
+  </header>
+  <div class="page-content" data-filter-scope>
+    <FilterBar label="筛选随记" options={logTags.map((tag) => ({ value: tag, label: tag }))} />
+    <ul class="entry-list">
+      {entries.map(({ id, data }) => (
+        <li data-category={data.tag}>
+          <article>
+            <p class="entry-meta"><time datetime={data.date}>{data.date.replaceAll('-', '.')}</time><span class="tag">{data.tag}</span></p>
+            <h2><a href={`/log/${id}/`}>{data.title}</a></h2>
+            {data.excerpt && <p class="entry-description">{data.excerpt}</p>}
+            {data.quote && <blockquote class="quote quote-preview" lang={data.tag === 'English' ? 'en' : undefined}>{data.quote}</blockquote>}
+          </article>
+        </li>
+      ))}
+    </ul>
+    <p class="card-note" data-filter-empty hidden={entries.length > 0} role="status">这个分类里还没有随记。</p>
+  </div>
+</BaseLayout>
