@@ -13,24 +13,49 @@ const projects: Project[] = projectsData;
 
 const logs = (await getLogs()).slice(0, 4);
 const featured = projects.filter((project) => project.featured);
+const latestQuote = logs.find((entry) => entry.data.quote);
 const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
   .format(new Date(`${now.updatedAt.replace('.', '-')}-01T00:00:00Z`));
 ---
 <BaseLayout>
-  <section class="home-hero" data-studio-hero>
-    <p class="eyebrow" lang="en">{site.eyebrow}</p>
-    <h1>{site.heroTitle}</h1>
-    <p>{site.heroIntro}</p>
+  <section class="hero-stage" data-hero-stage>
+    <canvas class="hero-canvas" data-ambient-canvas aria-hidden="true"></canvas>
+    <div class="hero-inner container" data-studio-hero>
+      <div class="hero-meta-bar">
+        <p class="eyebrow" lang="en">{site.eyebrow}</p>
+        <span class="hero-clock" lang="en" data-live-greeting>Quiet space</span>
+      </div>
+      <h1 class="hero-display">{site.heroTitle}</h1>
+      <p class="hero-lead">{site.heroIntro}</p>
+      <div class="hero-foot">
+        <div class="hero-actions">
+          <a class="hero-pill hero-pill-primary" href="/log/">阅读随记 →</a>
+          <a class="hero-pill" href="/shelf/">生活角落</a>
+          <a class="hero-pill" href="/about/">关于我</a>
+        </div>
+        <span class="hero-hint" data-canvas-hint aria-hidden="true">轻移鼠标或轻点背景，水面会轻轻起涟漪</span>
+      </div>
+      {latestQuote?.data.quote && (
+        <a class="hero-whisper" href={`/log/${latestQuote.id}/`}>
+          <span class="hero-whisper-label" lang="en">RECENT EXCERPT</span>
+          <span class="hero-whisper-text" lang={latestQuote.data.tag === 'English' ? 'en' : undefined}>“{latestQuote.data.quote}”</span>
+          {latestQuote.data.quoteAuthor && <span class="hero-whisper-author">— {latestQuote.data.quoteAuthor}</span>}
+        </a>
+      )}
+    </div>
   </section>
 
-  <section class="home-section" aria-labelledby="now-heading">
+  <section class="home-section" aria-labelledby="now-heading" data-reveal>
     <SectionHeading id="now-heading" label="NOW" title="此刻近况">
       <span class="section-meta" lang="en">Updated {updated}</span>
     </SectionHeading>
     <div class="card-grid card-grid-now">
-      {now.items.map((item) => (
-        <article class="card" data-studio-now-item={item.label}>
-          <p class="card-label" lang="en">{item.label}</p>
+      {now.items.map((item, index) => (
+        <article class="card now-card" data-studio-now-item={item.label}>
+          <div class="card-top-row">
+            <p class="card-label" lang="en">{item.label}</p>
+            <span class="card-index" aria-hidden="true">0{index + 1}</span>
+          </div>
           <h3>{item.title}</h3>
           <p class="card-note">{item.note}</p>
         </article>
@@ -39,7 +64,7 @@ const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric',
   </section>
 
   {featured.length > 0 && (
-    <section class="home-section" aria-labelledby="projects-heading">
+    <section class="home-section" aria-labelledby="projects-heading" data-reveal>
       <SectionHeading id="projects-heading" label="PROJECTS" title="精选项目" addKind="project">
         <a class="section-meta" href="/projects/">全部项目 →</a>
       </SectionHeading>
@@ -61,7 +86,7 @@ const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric',
     </section>
   )}
 
-  <section class="home-section" aria-labelledby="log-heading">
+  <section class="home-section" aria-labelledby="log-heading" data-reveal>
     <SectionHeading id="log-heading" label="LOG" title="最近随记" addKind="log">
       <a class="section-meta" href="/log/">查看全部 →</a>
     </SectionHeading>

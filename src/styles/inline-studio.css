@@ -114,8 +114,8 @@
   right: 0;
 }
 
-.home-hero > .studio-item-actions {
-  top: clamp(26px, 4vw, 50px);
+.hero-inner > .studio-item-actions {
+  top: -2px;
   right: 0;
 }
 

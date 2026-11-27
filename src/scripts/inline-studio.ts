@@ -429,7 +429,7 @@ async function openHeroEditor() {
       if (hero) {
         const eb = hero.querySelector('.eyebrow');
         const h1 = hero.querySelector('h1');
-        const p = hero.querySelector('p:last-of-type');
+        const p = hero.querySelector('.hero-lead');
         if (eb) eb.textContent = data.eyebrow;
         if (h1) h1.textContent = data.heroTitle;
         if (p) p.textContent = data.heroIntro;
