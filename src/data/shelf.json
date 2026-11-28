@@ -35,13 +35,6 @@
   ],
   "games": [
     {
-      "id": "celeste",
-      "title": "蔚蓝",
-      "platform": "PC",
-      "status": "finished",
-      "note": "通关后偶尔回前几章，熟悉的跳跃也会有新的手感。"
-    },
-    {
       "id": "a-short-hike",
       "title": "A Short Hike",
       "platform": "Switch",
