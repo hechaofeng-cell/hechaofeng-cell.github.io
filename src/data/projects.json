@@ -1,20 +1,13 @@
 [
   {
-    "id": "my-web",
-    "title": "个人数字客厅",
-    "summary": "用 Astro 搭一个轻量的小站，把近况、项目和随记放在可以长期维护的地方。",
-    "tags": ["Astro", "TypeScript", "CSS"],
-    "status": "持续维护",
-    "year": 2026,
-    "githubUrl": "https://github.com/hechaofeng-cell/hechaofeng-cell.github.io",
-    "demoUrl": "https://hechaofeng-cell.github.io/",
-    "featured": true
-  },
-  {
     "id": "experiment-notebook",
     "title": "课题实验记录脚本",
     "summary": "给重复跑的实验留一份参数和结果索引，下次复跑时能找到当时的配置。",
-    "tags": ["Python", "CSV", "CLI"],
+    "tags": [
+      "Python",
+      "CSV",
+      "CLI"
+    ],
     "status": "开发中",
     "year": 2026,
     "githubUrl": "",
@@ -25,7 +18,11 @@
     "id": "court-notes",
     "title": "球局速记",
     "summary": "在手机上记下每周打球的日期、搭档和一条练习心得，数据可以导出成文本。",
-    "tags": ["TypeScript", "HTML", "LocalStorage"],
+    "tags": [
+      "TypeScript",
+      "HTML",
+      "LocalStorage"
+    ],
     "status": "原型",
     "year": 2026,
     "githubUrl": "",
