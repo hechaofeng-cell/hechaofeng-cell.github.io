@@ -1,20 +1,5 @@
 [
   {
-    "id": "experiment-notebook",
-    "title": "课题实验记录脚本",
-    "summary": "给重复跑的实验留一份参数和结果索引，下次复跑时能找到当时的配置。",
-    "tags": [
-      "Python",
-      "CSV",
-      "CLI"
-    ],
-    "status": "开发中",
-    "year": 2026,
-    "githubUrl": "",
-    "demoUrl": "",
-    "featured": true
-  },
-  {
     "id": "court-notes",
     "title": "球局速记",
     "summary": "在手机上记下每周打球的日期、搭档和一条练习心得，数据可以导出成文本。",
