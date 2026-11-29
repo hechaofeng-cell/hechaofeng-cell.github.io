@@ -1,6 +1,6 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://hechaofeng-cell.github.io',
+  site: 'https://02123456.xyz',
   output: 'static',
 });
