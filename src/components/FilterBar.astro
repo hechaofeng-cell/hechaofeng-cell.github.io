@@ -15,22 +15,22 @@ const { label, options } = Astro.props;
   for (const scope of document.querySelectorAll('[data-filter-scope]')) {
     const bar = scope.querySelector<HTMLElement>('[data-filter-bar]');
     if (!bar) continue;
-    const buttons = Array.from(bar.querySelectorAll<HTMLButtonElement>('[data-filter]'));
-    const groups = scope.querySelectorAll<HTMLElement>('[data-category]');
-    const empty = scope.querySelector<HTMLElement>('[data-filter-empty]');
 
-    for (const button of buttons) {
-      button.addEventListener('click', () => {
-        const selected = button.dataset.filter;
-        for (const option of buttons) option.setAttribute('aria-pressed', String(option === button));
-        let hasResults = false;
-        for (const group of groups) {
-          group.hidden = selected !== 'all' && group.dataset.category !== selected;
-          if (!group.hidden) hasResults = true;
-        }
-        if (empty) empty.hidden = hasResults;
-      });
-    }
+    bar.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-filter]');
+      if (!button || !bar.contains(button)) return;
+      const buttons = Array.from(bar.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+      const groups = scope.querySelectorAll<HTMLElement>('[data-category]');
+      const empty = scope.querySelector<HTMLElement>('[data-filter-empty]');
+      const selected = button.dataset.filter;
+      for (const option of buttons) option.setAttribute('aria-pressed', String(option === button));
+      let hasResults = false;
+      for (const group of groups) {
+        group.hidden = selected !== 'all' && group.dataset.category !== selected;
+        if (!group.hidden) hasResults = true;
+      }
+      if (empty) empty.hidden = hasResults;
+    });
     bar.hidden = false;
   }
 </script>

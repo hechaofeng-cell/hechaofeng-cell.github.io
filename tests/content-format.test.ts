@@ -129,6 +129,21 @@ test('sample JSON data conforms to the public pages and publishing forms', () =>
     strings(item, ['title', 'note']);
     assert.ok(isLogDate(item.date));
   }
+  if (shelf.custom !== undefined) {
+    assert.ok(Array.isArray(shelf.custom));
+    uniqueIds(shelf.custom);
+    for (const category of shelf.custom) {
+      strings(category, ['title']);
+      if (category.label !== undefined) assert.equal(typeof category.label, 'string');
+      assert.ok(Array.isArray(category.items));
+      uniqueIds(category.items);
+      for (const item of category.items) {
+        strings(item, ['title', 'note']);
+        if (item.tag !== undefined) assert.equal(typeof item.tag, 'string');
+        if (item.meta !== undefined) assert.equal(typeof item.meta, 'string');
+      }
+    }
+  }
 
   const about = read('about');
   strings(about, ['headline', 'colophon']);

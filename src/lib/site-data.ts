@@ -16,10 +16,26 @@ interface ShelfEntry {
   note: string;
 }
 
+export interface ShelfCustomItem {
+  id: string;
+  title: string;
+  tag?: string;
+  meta?: string;
+  note: string;
+}
+
+export interface ShelfCustomCategory {
+  id: string;
+  title: string;
+  label?: string;
+  items: ShelfCustomItem[];
+}
+
 export interface Shelf {
   books: (ShelfEntry & { author: string; status: string; lang: string })[];
   games: (ShelfEntry & { platform: string; status: string })[];
   badminton: (ShelfEntry & { date: string })[];
+  custom?: ShelfCustomCategory[];
 }
 
 export interface About {

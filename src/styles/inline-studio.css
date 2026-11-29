@@ -39,6 +39,22 @@
   line-height: 1;
 }
 
+.filter-bar .studio-add-btn {
+  min-height: 34px;
+  height: auto;
+  padding: 3px 12px;
+  border: 1px dashed var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.filter-bar .studio-add-btn:hover {
+  border-style: solid;
+  background: var(--accent);
+  color: var(--bg);
+}
+
 .studio-editable-host {
   position: relative;
 }

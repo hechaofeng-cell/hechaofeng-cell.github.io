@@ -7,12 +7,22 @@ import FilterBar from '../components/FilterBar.astro';
 import shelfData from '../data/shelf.json';
 
 const shelf: Shelf = shelfData;
-const shelfMeta = `${shelf.books.length} BOOKS · ${shelf.games.length} GAMES · ${shelf.badminton.length} MATCHES`;
+const customCategories = shelf.custom ?? [];
+const shelfMeta = [
+  `${shelf.books.length} BOOKS`,
+  `${shelf.games.length} GAMES`,
+  `${shelf.badminton.length} MATCHES`,
+  ...customCategories.map((cat) => `${cat.items.length} ${(cat.label || cat.title).toUpperCase()}`),
+].join(' · ');
 
 const options = [
   { value: 'books', label: '书单 Books' },
   { value: 'games', label: '游戏 Games' },
   { value: 'badminton', label: '羽毛球 Badminton' },
+  ...customCategories.map((cat) => ({
+    value: cat.id,
+    label: cat.label ? `${cat.title} ${cat.label}` : cat.title,
+  })),
 ];
 const status: Record<string, string> = {
   reading: '在读', finished: '已读', wishlist: '想读',
@@ -28,10 +38,10 @@ const status: Record<string, string> = {
     subtitle="最近翻过的书、玩过的游戏和打球时记下的几件小事。"
     hint="轻点背景，划出一道羽毛球高远球弧线"
   />
-  <div class="page-content page-body" data-filter-scope>
+  <div class="page-content page-body" data-filter-scope data-studio-shelf-scope>
     <div data-reveal>
       <FilterBar label="筛选生活角落" options={options} />
-      <div class="section-stack">
+      <div class="section-stack" data-studio-shelf-sections>
       <section data-category="books" aria-labelledby="books">
         <div class="shelf-section-head">
           <h2 id="books" data-studio-add="book">书单</h2>
@@ -80,6 +90,35 @@ const status: Record<string, string> = {
         </ul>
         {shelf.badminton.length === 0 && <p class="card-note">还没有羽毛球记录。</p>}
       </section>
+      {customCategories.map((category) => (
+        <section
+          data-category={category.id}
+          data-studio-custom-category={category.id}
+          aria-labelledby={`shelf-${category.id}`}
+        >
+          <div class="shelf-section-head">
+            <h2 id={`shelf-${category.id}`} data-studio-custom-heading={category.id}>{category.title}</h2>
+            <span class="section-meta" lang="en" data-studio-custom-count={category.id}>
+              {String(category.items.length).padStart(2, '0')} ITEMS
+            </span>
+          </div>
+          <ul class="entry-list entry-grid" data-studio-shelf-list={category.id}>
+            {category.items.map((item) => (
+              <li data-studio-custom-item={item.id} data-studio-custom-cat={category.id}>
+                <h3>{item.title}</h3>
+                {(item.tag || item.meta) && (
+                  <p class="entry-meta">
+                    {item.tag && <span class="tag">{item.tag}</span>}
+                    {item.meta && <span>{item.meta}</span>}
+                  </p>
+                )}
+                <p class="entry-description">{item.note}</p>
+              </li>
+            ))}
+          </ul>
+          {category.items.length === 0 && <p class="card-note" data-empty-hint>还没有记录。</p>}
+        </section>
+      ))}
       </div>
     </div>
     <Comments
