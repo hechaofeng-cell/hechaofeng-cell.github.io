@@ -15,20 +15,5 @@
     "githubUrl": "https://github.com/hechaofeng-cell/InkPulse",
     "demoUrl": "https://hechaofeng-cell.github.io/log/2026-11-29-inkpulse/",
     "featured": true
-  },
-  {
-    "id": "court-notes",
-    "title": "球局速记",
-    "summary": "在手机上记下每周打球的日期、搭档和一条练习心得，数据可以导出成文本。",
-    "tags": [
-      "TypeScript",
-      "HTML",
-      "LocalStorage"
-    ],
-    "status": "原型",
-    "year": 2026,
-    "githubUrl": "",
-    "demoUrl": "",
-    "featured": false
   }
 ]
