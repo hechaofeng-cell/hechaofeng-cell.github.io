@@ -1,5 +1,22 @@
 [
   {
+    "id": "inkpulse",
+    "title": "InkPulse",
+    "summary": "给 macOS 版 WPS 文字、PPT 与 PDF 接入自定义大模型的轻量写作助手：流式 Diff 对比、原地替换或双语插入，借助 launchd 按需唤醒零常驻内存。",
+    "tags": [
+      "Node.js",
+      "WPS Addon",
+      "Swift",
+      "macOS",
+      "LLM"
+    ],
+    "status": "持续维护",
+    "year": 2026,
+    "githubUrl": "https://github.com/hechaofeng-cell/InkPulse",
+    "demoUrl": "https://hechaofeng-cell.github.io/log/2026-11-29-inkpulse/",
+    "featured": true
+  },
+  {
     "id": "court-notes",
     "title": "球局速记",
     "summary": "在手机上记下每周打球的日期、搭档和一条练习心得，数据可以导出成文本。",
