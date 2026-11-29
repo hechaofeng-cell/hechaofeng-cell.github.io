@@ -92,6 +92,8 @@ test('sample JSON data conforms to the public pages and publishing forms', () =>
   const site = read('site');
   strings(site, ['name', 'title', 'description', 'eyebrow', 'heroTitle', 'heroIntro', 'github']);
   assert.equal(typeof site.email, 'string');
+  assert.equal(typeof site.commentsEnvId, 'string');
+  if (site.commentsEnvId) assert.match(site.commentsEnvId, /^https?:\/\//);
   strings(site.repo, ['owner', 'name', 'branch']);
 
   const now = read('now');

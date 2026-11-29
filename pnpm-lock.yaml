@@ -14,6 +14,9 @@ importers:
       astro:
         specifier: ^7.4.13
         version: 7.4.13(yaml@2.9.1)
+      twikoo:
+        specifier: ^2.0.18
+        version: 2.0.18
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -705,6 +708,9 @@ packages:
   '@shikijs/vscode-textmate@10.1.0':
     resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
 
+  '@twikoojs/shared@2.0.18':
+    resolution: {integrity: sha512-ZUaxTMkHTeD/9LHt7pE6Zt3UCFUSYz3wQ+4PPIhaykCFtcZy7wQBTk4YWLWf3wvXOGgHroNWY8FWYK8PWnjluw==}
+
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
 
@@ -1390,6 +1396,9 @@ packages:
 
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
+
+  twikoo@2.0.18:
+    resolution: {integrity: sha512-pDupjtvWDLP8q2YutuvhR3oN3AJ9eXDGGWZF5ue29l6wc9FcQJkqBTVbQ13LoYBTb3h5Jr0G3kp98QOwyoExFA==}
 
   typesafe-path@0.2.2:
     resolution: {integrity: sha512-OJabfkAg1WLZSqJAJ0Z6Sdt3utnbzr/jh+NAHoyWHJe8CMSy79Gm085094M9nvTPy22KzTVn5Zq5mbapCI/hPA==}
@@ -2278,6 +2287,8 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.1.0': {}
 
+  '@twikoojs/shared@2.0.18': {}
+
   '@tybys/wasm-util@0.10.5':
     dependencies:
       tslib: 2.9.1
@@ -3051,6 +3062,10 @@ snapshots:
   trough@2.2.0: {}
 
   tslib@2.9.1: {}
+
+  twikoo@2.0.18:
+    dependencies:
+      '@twikoojs/shared': 2.0.18
 
   typesafe-path@0.2.2: {}
 

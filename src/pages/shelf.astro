@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
+import Comments from '../components/Comments.astro';
 import type { Shelf } from '../lib/site-data';
 import FilterBar from '../components/FilterBar.astro';
 import shelfData from '../data/shelf.json';
@@ -27,9 +28,10 @@ const status: Record<string, string> = {
     subtitle="最近翻过的书、玩过的游戏和打球时记下的几件小事。"
     hint="轻点背景，划出一道羽毛球高远球弧线"
   />
-  <div class="page-content page-body" data-filter-scope data-reveal>
-    <FilterBar label="筛选生活角落" options={options} />
-    <div class="section-stack">
+  <div class="page-content page-body" data-filter-scope>
+    <div data-reveal>
+      <FilterBar label="筛选生活角落" options={options} />
+      <div class="section-stack">
       <section data-category="books" aria-labelledby="books">
         <div class="shelf-section-head">
           <h2 id="books" data-studio-add="book">书单</h2>
@@ -78,6 +80,13 @@ const status: Record<string, string> = {
         </ul>
         {shelf.badminton.length === 0 && <p class="card-note">还没有羽毛球记录。</p>}
       </section>
+      </div>
     </div>
+    <Comments
+      path="/shelf/"
+      kicker="NOTES"
+      title="同好留言"
+      intro="有想推荐的书、正在玩的独立游戏，或者想约场羽毛球，都可以留句话。"
+    />
   </div>
 </BaseLayout>

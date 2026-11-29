@@ -27,6 +27,7 @@ interface SiteData {
   heroIntro: string;
   github: string;
   email: string;
+  commentsEnvId?: string;
   repo: Repo;
 }
 
@@ -1547,7 +1548,7 @@ if (session) {
 
 // Secret owner trigger on any public page (no UI footprint for normal visitors):
 // 1. Cmd/Ctrl + Shift + E
-// 2. Shift + Click on the footer copyright text
+// 2. Shift + Click on the header wordmark
 window.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'e') {
     e.preventDefault();
@@ -1559,7 +1560,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-document.querySelector('.site-footer > span')?.addEventListener('click', (e) => {
+document.querySelector('.wordmark')?.addEventListener('click', (e) => {
   if (!(e instanceof MouseEvent) || !e.shiftKey) return;
   e.preventDefault();
   if (session) setPaused(false);

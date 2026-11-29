@@ -2,6 +2,7 @@
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
+import Comments from '../../components/Comments.astro';
 import { getLogs } from '../../lib/log';
 
 export async function getStaticPaths() {
@@ -52,6 +53,13 @@ const { data } = entry;
           {next && <a href={`/log/${next.id}/`} rel="next"><span class="section-meta">下一篇 →</span><br />{next.data.title}</a>}
         </nav>
       )}
+      <Comments
+        path={`/log/${entry.id}/`}
+        kicker="COMMENTS"
+        title="留言"
+        intro="读完有什么想法、补充，或者只是顺路打个招呼，都可以留在这里。"
+        narrow={true}
+      />
     </div>
   </article>
 </BaseLayout>

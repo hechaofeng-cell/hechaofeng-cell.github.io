@@ -32,7 +32,7 @@ body::before {
 }
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 9999; }
-.site-main { flex: 1 0 auto; }
+.site-main { flex: 1 0 auto; padding-bottom: clamp(28px, 4vw, 48px); }
 ::selection { background: var(--accent-soft); color: var(--ink); }
 a { color: inherit; text-decoration: none; transition: color 140ms ease; }
 a:hover { color: var(--accent); }
@@ -54,8 +54,7 @@ h2, h3 { line-height: 1.5; }
   padding-block: clamp(24px, 3.4vw, 42px) clamp(20px, 2.6vw, 32px);
 }
 .wordmark { font: 700 clamp(1.35rem, 1.2rem + 0.45vw, 1.6rem)/1.3 var(--font-heading); }
-.site-header nav, .site-footer nav { display: flex; align-items: center; flex-wrap: wrap; }
-.site-header nav { gap: clamp(12px, 2.6vw, 30px); color: var(--ink-2); }
+.site-header nav { display: flex; align-items: center; flex-wrap: wrap; gap: clamp(12px, 2.6vw, 30px); color: var(--ink-2); }
 .site-header [aria-current] { color: var(--accent); text-decoration: underline; text-underline-offset: 5px; }
 .theme-toggle {
   display: grid;
@@ -75,17 +74,6 @@ h2, h3 { line-height: 1.5; }
 [data-theme="dark"] .theme-toggle .sun { display: block; }
 .skip-link { position: absolute; inset: 12px auto auto 12px; padding: 6px 12px; background: var(--surface); }
 .skip-link:not(:focus) { clip-path: inset(50%); }
-.site-footer {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  border-top: 1px solid var(--border);
-  padding-block: 20px 48px;
-  color: var(--ink-3);
-  font-size: .83rem;
-}
-.site-footer nav { gap: 16px; }
 /* Full-bleed breathing landscape Hero */
 .hero-stage {
   position: relative;

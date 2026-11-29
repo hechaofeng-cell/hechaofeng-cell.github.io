@@ -1,6 +1,5 @@
 ---
 import site from '../data/site.json';
-import { emailUrl, webUrl } from '../lib/public-links';
 import '../styles/global.css';
 import '../styles/inline-studio.css';
 
@@ -14,8 +13,6 @@ interface Props {
 const { title, description = site.description, noindex = false, wide = false } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '');
 const links = [['/projects/', 'Projects'], ['/shelf/', 'Shelf'], ['/log/', 'Log'], ['/about/', 'About']];
-const github = webUrl(site.github);
-const email = emailUrl(site.email);
 ---
 <!doctype html>
 <html
@@ -65,14 +62,6 @@ const email = emailUrl(site.email);
     <main id="main" class:list={['site-main', 'container', { 'container-wide': wide }]}>
       <slot />
     </main>
-    <footer class:list={['site-footer', 'container', { 'container-wide': wide }]}>
-      <span>© 2026 {site.name} · Quietly built</span>
-      <nav aria-label="页脚导航">
-        {github && <a href={github}>GitHub</a>}
-        {email && <a href={email}>Email</a>}
-        <a href="/about/">About</a>
-      </nav>
-    </footer>
     <script>
       const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
       const media = window.matchMedia('(prefers-color-scheme: dark)');

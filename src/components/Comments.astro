@@ -1,0 +1,53 @@
+---
+import site from '../data/site.json';
+import { webUrl } from '../lib/public-links';
+import '../styles/comments.css';
+
+interface Props {
+  path: string;
+  title?: string;
+  kicker?: string;
+  intro?: string;
+  narrow?: boolean;
+}
+
+const {
+  path,
+  title = '留言',
+  kicker = 'COMMENTS',
+  intro,
+  narrow = false,
+} = Astro.props;
+
+const envId = webUrl(site.commentsEnvId)?.replace(/\/+$/, '');
+---
+{envId && (
+  <section
+    class:list={['comments-section', { 'comments-section-narrow': narrow }]}
+    aria-labelledby="comments-heading"
+    data-reveal
+  >
+    <div class="comments-head">
+      <h2 id="comments-heading">
+        <span class="section-kicker" lang="en">{kicker}</span>
+        {title}
+      </h2>
+      {intro && <p class="comments-intro">{intro}</p>}
+    </div>
+    <div
+      class="comments-shell"
+      data-twikoo-mount
+      data-env-id={envId}
+      data-comment-path={path}
+    >
+      <div id="tcomment" data-twikoo-target></div>
+      <p class="comments-status" data-comments-status aria-live="polite">正在连接留言板…</p>
+    </div>
+    <noscript>
+      <p class="comments-noscript">留言功能需要启用 JavaScript。</p>
+    </noscript>
+  </section>
+)}
+<script>
+  import '../scripts/comments';
+</script>

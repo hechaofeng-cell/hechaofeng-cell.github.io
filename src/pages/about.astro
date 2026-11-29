@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
+import Comments from '../components/Comments.astro';
 import type { About } from '../lib/site-data';
 import aboutData from '../data/about.json';
 import site from '../data/site.json';
@@ -65,5 +66,11 @@ const email = emailUrl(site.email);
         </div>
       </section>
     )}
+    <Comments
+      path="/about/"
+      kicker="GUESTBOOK"
+      title="客厅留言板"
+      intro="来都来了，欢迎在客厅留下一句招呼或足迹。"
+    />
   </div>
 </BaseLayout>

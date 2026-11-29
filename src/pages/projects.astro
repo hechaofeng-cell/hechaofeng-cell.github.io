@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
+import Comments from '../components/Comments.astro';
 import type { Project } from '../lib/site-data';
 import TagList from '../components/TagList.astro';
 import projectsData from '../data/projects.json';
@@ -19,33 +20,41 @@ const metaCount = `${String(projects.length).padStart(2, '0')} PROJECTS · CODE 
     hint="移动鼠标点亮工程坐标网格，轻点背景发出扫描脉冲"
     addKind="project"
   />
-  <section class="page-content page-body" aria-label="项目列表" data-reveal>
-    <ul class="entry-list entry-grid" data-studio-projects-list>
-      {projects.map((project, index) => {
-        const github = webUrl(project.githubUrl);
-        const demo = webUrl(project.demoUrl);
-        return (
-          <li id={project.id} data-studio-project={project.id}>
-            <article>
-              <div class="entry-meta project-meta-top">
-                <span class="card-index" lang="en">P—{String(index + 1).padStart(2, '0')}</span>
-                <time datetime={String(project.year)}>{project.year}</time>
-                <span class="status-pill"><i aria-hidden="true"></i>{project.status}</span>
-              </div>
-              <h2>{project.title}</h2>
-              <p class="entry-description">{project.summary}</p>
-              <TagList tags={project.tags} />
-              {(github || demo) && (
-                <div class="entry-links">
-                  {github && <a class="text-link" href={github}>GitHub <span class="sr-only"> · {project.title}</span></a>}
-                  {demo && <a class="text-link" href={demo}>预览 <span class="sr-only"> · {project.title}</span></a>}
+  <div class="page-content page-body">
+    <section aria-label="项目列表" data-reveal>
+      <ul class="entry-list entry-grid" data-studio-projects-list>
+        {projects.map((project, index) => {
+          const github = webUrl(project.githubUrl);
+          const demo = webUrl(project.demoUrl);
+          return (
+            <li id={project.id} data-studio-project={project.id}>
+              <article>
+                <div class="entry-meta project-meta-top">
+                  <span class="card-index" lang="en">P—{String(index + 1).padStart(2, '0')}</span>
+                  <time datetime={String(project.year)}>{project.year}</time>
+                  <span class="status-pill"><i aria-hidden="true"></i>{project.status}</span>
                 </div>
-              )}
-            </article>
-          </li>
-        );
-      })}
-    </ul>
-    {projects.length === 0 && <p class="card-note">还没有项目。</p>}
-  </section>
+                <h2>{project.title}</h2>
+                <p class="entry-description">{project.summary}</p>
+                <TagList tags={project.tags} />
+                {(github || demo) && (
+                  <div class="entry-links">
+                    {github && <a class="text-link" href={github}>GitHub <span class="sr-only"> · {project.title}</span></a>}
+                    {demo && <a class="text-link" href={demo}>预览 <span class="sr-only"> · {project.title}</span></a>}
+                  </div>
+                )}
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+      {projects.length === 0 && <p class="card-note">还没有项目。</p>}
+    </section>
+    <Comments
+      path="/projects/"
+      kicker="DISCUSS"
+      title="关于项目"
+      intro="对哪个小工具有建议、遇到问题，或者有好点子想聊，欢迎留言。"
+    />
+  </div>
 </BaseLayout>

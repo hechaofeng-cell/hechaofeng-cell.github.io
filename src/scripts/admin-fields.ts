@@ -82,6 +82,7 @@ const site: Field[] = [
   { key: 'heroIntro', label: '首页介绍', kind: 'textarea' },
   { key: 'github', label: 'GitHub 个人主页', kind: 'url' },
   { key: 'email', label: '公开邮箱（留空即隐藏）', kind: 'email', optional: true },
+  { key: 'commentsEnvId', label: '评论服务地址（Twikoo，留空即隐藏）', kind: 'url', optional: true },
 ];
 
 const now: Group = {
