@@ -1,5 +1,22 @@
 [
   {
+    "id": "atoll-fork",
+    "title": "Atoll（个人二创版）",
+    "summary": "基于开源项目 Ebullioscopic/Atoll（GPL-3.0）的 macOS 灵动岛二次开发：新增 Codex 本机/SSH 远程监控与完成通知、原生缩略图窗口切换器、刘海折叠态硬件功耗监控，并将常驻内存从 589 MB 优化至 95 MB。",
+    "tags": [
+      "Swift",
+      "SwiftUI",
+      "macOS",
+      "二创",
+      "GPL-3.0"
+    ],
+    "status": "持续维护",
+    "year": 2026,
+    "githubUrl": "https://github.com/hechaofeng-cell/Atoll",
+    "demoUrl": "https://02123456.xyz/log/2026-11-30-atoll-fork/",
+    "featured": true
+  },
+  {
     "id": "inkpulse",
     "title": "InkPulse",
     "summary": "给 macOS 版 WPS 文字、PPT 与 PDF 接入自定义大模型的轻量写作助手：流式 Diff 对比、原地替换或双语插入，借助 launchd 按需唤醒零常驻内存。",
