@@ -1,5 +1,5 @@
 import {
-  buildLogFilename, isLogDate, logTags, parseLogMarkdown, renderSimpleMarkdown, serializeLogMarkdown,
+  buildLogFilename, extractMarkdownImages, isLogDate, logTags, parseLogMarkdown, renderSimpleMarkdown, serializeLogMarkdown,
   type LogEntryInput,
 } from '../lib/content-format';
 import {
@@ -1353,6 +1353,30 @@ function wirePendingLink(row: HTMLElement, link: HTMLAnchorElement, filename: st
   });
 }
 
+function buildLogCardMedia(entry: PublishedNote, slug: string): HTMLAnchorElement | undefined {
+  const images = extractMarkdownImages(entry.body ?? '');
+  if (!images.length) return undefined;
+  const link = el('a', 'log-card-media');
+  link.href = `/log/${encodeURIComponent(slug)}/`;
+  link.setAttribute('aria-label', `查看「${entry.title}」中的 ${images.length} 张图片`);
+  const stack = el('div', 'log-photo-stack');
+  stack.dataset.stacked = images.length > 1 ? 'true' : 'false';
+  images.slice(0, 3).forEach((image, idx) => {
+    const fig = el('figure', 'log-photo-frame');
+    fig.dataset.layer = String(idx);
+    const img = document.createElement('img');
+    img.src = resolvePreviewImageUrl(image.url);
+    img.alt = image.alt;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    fig.append(img);
+    stack.append(fig);
+  });
+  if (images.length > 1) stack.append(el('span', 'log-photo-count', `${images.length} 张`));
+  link.append(stack);
+  return link;
+}
+
 function updateLogDom(
   entry: PublishedNote,
   filename: string,
@@ -1389,16 +1413,26 @@ function updateLogDom(
     if (link) link.textContent = entry.title;
     if (rowEl.hasAttribute('data-category')) {
       rowEl.dataset.category = entry.tag ?? '';
-      const card = rowEl.querySelector('.log-timeline-card');
+      const card = rowEl.querySelector<HTMLElement>('.log-timeline-card');
+      const contentHost = card?.querySelector<HTMLElement>('.log-timeline-body') ?? card;
       for (const [selector, name, className, value] of [
         ['.entry-description', 'p', 'entry-description', entry.excerpt],
         ['.quote-preview', 'blockquote', 'quote quote-preview', entry.quote],
       ] as const) {
-        card?.querySelector(selector)?.remove();
+        contentHost?.querySelector(selector)?.remove();
         if (value) {
           const detail = el(name, className, value);
           if (name === 'blockquote' && entry.tag === 'English') detail.lang = 'en';
-          card?.append(detail);
+          contentHost?.append(detail);
+        }
+      }
+      if (card && entry.body !== undefined) {
+        card.querySelector('.log-card-media')?.remove();
+        const media = buildLogCardMedia(entry, slug);
+        card.classList.toggle('has-media', Boolean(media));
+        if (media) {
+          wirePendingLink(rowEl, media, filename);
+          card.append(media);
         }
       }
     }
@@ -1433,6 +1467,7 @@ function updateLogDom(
     const dot = el('span', 'log-timeline-dot');
     dot.setAttribute('aria-hidden', 'true');
     const art = el('article', 'log-timeline-card');
+    const bodyWrap = el('div', 'log-timeline-body');
     const meta = el('p', 'entry-meta');
     if (entry.date) {
       const t = el('time', '', dateLabel);
@@ -1444,14 +1479,21 @@ function updateLogDom(
     const a = el('a', '', entry.title);
     a.href = `/log/${encodeURIComponent(slug)}/`;
     h2.append(a);
-    if (meta.hasChildNodes()) art.append(meta);
-    art.append(h2);
+    if (meta.hasChildNodes()) bodyWrap.append(meta);
+    bodyWrap.append(h2);
     wirePendingLink(li, a, filename);
-    if (entry.excerpt) art.append(el('p', 'entry-description', entry.excerpt));
+    if (entry.excerpt) bodyWrap.append(el('p', 'entry-description', entry.excerpt));
     if (entry.quote) {
       const quote = el('blockquote', 'quote quote-preview', entry.quote);
       if (entry.tag === 'English') quote.lang = 'en';
-      art.append(quote);
+      bodyWrap.append(quote);
+    }
+    art.append(bodyWrap);
+    const media = buildLogCardMedia(entry, slug);
+    if (media) {
+      art.classList.add('has-media');
+      wirePendingLink(li, media, filename);
+      art.append(media);
     }
     li.append(dot, art);
     decorateLogRow(li);

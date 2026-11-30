@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import type { About, Project, Shelf } from '../src/lib/site-data.ts';
 import {
-  base64ToUtf8, buildLogFilename, isLogDate, parseLogMarkdown, renderSimpleMarkdown, serializeLogMarkdown,
+  base64ToUtf8, buildLogFilename, extractMarkdownImages, isLogDate, parseLogMarkdown, renderSimpleMarkdown, serializeLogMarkdown,
   setLogHidden, utf8ToBase64, type LogEntryInput,
 } from '../src/lib/content-format.ts';
 
@@ -91,6 +91,12 @@ test('Markdown previews render safe images and reject unsafe image URLs', () => 
   );
   assert.match(html, /<img src="blob:http:\/\/127\.0\.0\.1\/demo" alt="截图" loading="lazy" \/>/);
   assert.doesNotMatch(html, /<img[^>]+src="javascript:/i);
+
+  const extracted = extractMarkdownImages('```\n![ignored](/a.png)\n```\n![图1](/uploads/1.jpg) ![图2](https://example.com/2.png) ![坏](javascript:alert(1))');
+  assert.deepEqual(extracted, [
+    { alt: '图1', url: '/uploads/1.jpg' },
+    { alt: '图2', url: 'https://example.com/2.png' },
+  ]);
 });
 
 test('sample JSON data conforms to the public pages and publishing forms', () => {

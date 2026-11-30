@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import FilterBar from '../../components/FilterBar.astro';
-import { logTags } from '../../lib/content-format';
+import { extractMarkdownImages, logTags } from '../../lib/content-format';
 import { getLogs } from '../../lib/log';
 
 const entries = await getLogs();
@@ -28,17 +28,36 @@ const logMeta = `${String(entries.length).padStart(2, '0')} ENTRIES · ENGLISH /
       ]}
     />
     <ul class="log-timeline" data-studio-log-list>
-      {entries.map(({ id, data }) => (
-        <li class="log-timeline-item" data-category={data.tag} data-studio-log={`${id}.md`}>
-          <span class="log-timeline-dot" aria-hidden="true"></span>
-          <article class="log-timeline-card">
-            <p class="entry-meta"><time datetime={data.date}>{data.date.replaceAll('-', '.')}</time><span class="tag">{data.tag}</span></p>
-            <h2><a href={`/log/${id}/`}>{data.title}</a></h2>
-            {data.excerpt && <p class="entry-description">{data.excerpt}</p>}
-            {data.quote && <blockquote class="quote quote-preview" lang={data.tag === 'English' ? 'en' : undefined}>{data.quote}</blockquote>}
-          </article>
-        </li>
-      ))}
+      {entries.map((entry) => {
+        const { id, data } = entry;
+        const images = extractMarkdownImages(entry.body ?? '');
+        const previewImages = images.slice(0, 3);
+        return (
+          <li class="log-timeline-item" data-category={data.tag} data-studio-log={`${id}.md`}>
+            <span class="log-timeline-dot" aria-hidden="true"></span>
+            <article class:list={['log-timeline-card', { 'has-media': images.length > 0 }]}>
+              <div class="log-timeline-body">
+                <p class="entry-meta"><time datetime={data.date}>{data.date.replaceAll('-', '.')}</time><span class="tag">{data.tag}</span></p>
+                <h2><a href={`/log/${id}/`}>{data.title}</a></h2>
+                {data.excerpt && <p class="entry-description">{data.excerpt}</p>}
+                {data.quote && <blockquote class="quote quote-preview" lang={data.tag === 'English' ? 'en' : undefined}>{data.quote}</blockquote>}
+              </div>
+              {images.length > 0 && (
+                <a class="log-card-media" href={`/log/${id}/`} aria-label={`查看「${data.title}」中的 ${images.length} 张图片`}>
+                  <div class="log-photo-stack" data-stacked={images.length > 1 ? 'true' : 'false'}>
+                    {previewImages.map((image, idx) => (
+                      <figure class="log-photo-frame" data-layer={idx}>
+                        <img src={image.url} alt={image.alt} loading="lazy" decoding="async" />
+                      </figure>
+                    ))}
+                    {images.length > 1 && <span class="log-photo-count">{images.length} 张</span>}
+                  </div>
+                </a>
+              )}
+            </article>
+          </li>
+        );
+      })}
     </ul>
     <p class="card-note" data-filter-empty hidden={entries.length > 0} role="status">这个分类里还没有随记。</p>
   </div>

@@ -157,6 +157,19 @@ function safeImageUrl(url: string): boolean {
   return /^(?:https?:\/\/|blob:)/i.test(url) || url.startsWith('/') || !/^[^/?#]*[:&]/.test(url);
 }
 
+export function extractMarkdownImages(md: string): Array<{ alt: string; url: string }> {
+  const withoutCode = md.replace(/```[\s\S]*?```/g, '');
+  const images: Array<{ alt: string; url: string }> = [];
+  const pattern = /!\[([^\]]*)\]\(([^\s()]+)\)/g;
+  for (const match of withoutCode.matchAll(pattern)) {
+    const url = match[2].trim();
+    if (safeImageUrl(url)) {
+      images.push({ alt: match[1].trim() || '图片', url });
+    }
+  }
+  return images;
+}
+
 function renderInline(text: string, allowLinks = true, resolveImageUrl?: (url: string) => string): string {
   const tokens = /`([^`]+)`|!\[([^\]]*)\]\(([^\s()]+)\)|\[([^\]]+)\]\(([^\s()]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|\*([^*]+)\*|_([^_]+)_/g;
   return text.replace(tokens, (token, code, imgAlt, imgUrl, label, url, bold, boldAlt, italic, italicAlt) => {

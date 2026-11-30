@@ -446,6 +446,93 @@ h2, h3 { line-height: 1.5; }
   font-size: 1.22rem;
   font-weight: 600;
 }
+.log-timeline-card.has-media {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px 24px;
+}
+.log-timeline-body {
+  min-width: 0;
+}
+.log-card-media {
+  display: block;
+  text-decoration: none;
+  padding: 6px 8px 6px 4px;
+}
+.log-photo-stack {
+  position: relative;
+  width: 148px;
+  height: 100px;
+}
+.log-photo-frame {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 2px solid var(--bg);
+  border-radius: 9px;
+  background: var(--bg);
+  box-shadow: 0 4px 14px rgba(20, 19, 17, 0.12);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+}
+[data-theme="dark"] .log-photo-frame {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.log-photo-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.log-photo-frame[data-layer="0"] {
+  z-index: 3;
+}
+.log-photo-stack[data-stacked="true"] .log-photo-frame[data-layer="1"] {
+  z-index: 2;
+  transform: translate(7px, -5px) rotate(4.5deg) scale(0.96);
+  opacity: 0.9;
+}
+.log-photo-stack[data-stacked="true"] .log-photo-frame[data-layer="2"] {
+  z-index: 1;
+  transform: translate(-6px, 5px) rotate(-5deg) scale(0.92);
+  opacity: 0.78;
+}
+.log-timeline-card:hover .log-photo-stack[data-stacked="true"] .log-photo-frame[data-layer="0"] {
+  transform: translateY(-2px);
+}
+.log-timeline-card:hover .log-photo-stack[data-stacked="true"] .log-photo-frame[data-layer="1"] {
+  transform: translate(12px, -8px) rotate(7deg) scale(0.96);
+}
+.log-timeline-card:hover .log-photo-stack[data-stacked="true"] .log-photo-frame[data-layer="2"] {
+  transform: translate(-10px, 7px) rotate(-7.5deg) scale(0.92);
+}
+.log-photo-count {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 4;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(20, 19, 17, 0.68);
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  backdrop-filter: blur(4px);
+}
+@media (max-width: 560px) {
+  .log-timeline-card.has-media {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .log-card-media {
+    padding: 4px 0 2px;
+  }
+  .log-photo-stack {
+    width: 168px;
+    height: 112px;
+  }
+}
 .about-prose {
   font-size: 1.02rem;
 }
