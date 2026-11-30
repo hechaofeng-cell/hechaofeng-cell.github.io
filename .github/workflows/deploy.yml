@@ -3,6 +3,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'vercel-ai/**'
+      - 'README.md'
+      - 'tests/**'
   workflow_dispatch:
 
 permissions:
@@ -24,7 +28,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - run: pnpm build
       - uses: actions/upload-pages-artifact@v3
         with:

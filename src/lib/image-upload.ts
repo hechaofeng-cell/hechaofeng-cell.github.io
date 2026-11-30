@@ -104,6 +104,27 @@ export function bindImageUploadControls(opts: {
   picker.hidden = true;
   uploadButton.after(picker);
 
+  const tray = document.createElement('div');
+  tray.className = 'studio-image-tray';
+  tray.hidden = true;
+  textarea.closest('label')?.after(tray);
+
+  function addThumbnail(publicUrl: string, markdown: string, alt: string) {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'studio-image-thumb';
+    item.title = '点击再次在光标处插入这张图片';
+    const img = document.createElement('img');
+    img.src = resolvePreviewImageUrl(publicUrl);
+    img.alt = alt;
+    const caption = document.createElement('span');
+    caption.textContent = alt;
+    item.append(img, caption);
+    item.addEventListener('click', () => insertTextAtCursor(textarea, markdown));
+    tray.append(item);
+    tray.hidden = false;
+  }
+
   let uploading = false;
 
   async function handleFiles(files: File[]) {
@@ -126,10 +147,11 @@ export function bindImageUploadControls(opts: {
         onStatus(`正在上传图片${images.length > 1 ? `（${i + 1}/${images.length}）` : ''}…`);
         const res = await uploadImageToRepo(active.repo, active.token, images[i]);
         lines.push(res.markdown);
+        addThumbnail(res.publicUrl, res.markdown, sanitizeAlt(images[i].name));
         lastCommit = res.commit;
       }
       insertTextAtCursor(textarea, lines.join('\n'));
-      onStatus(`已插入 ${lines.length} 张图片（预览可立即查看，部署后线上生效）`, { commit: lastCommit });
+      onStatus(`已上传并插入 ${lines.length} 张图片（下方已显示缩略图）`, { commit: lastCommit });
     } catch (error) {
       onStatus(error instanceof Error ? error.message : '图片上传失败，请稍后重试。', { error: true });
     } finally {

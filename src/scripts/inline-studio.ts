@@ -46,6 +46,7 @@ const GAME_STATUS: Record<string, string> = { playing: '在玩', finished: '已�
 let session: Session | undefined;
 let mounted = false;
 let deployJob = 0;
+const pendingPublishedLogs = new Map<string, PublishedNote>();
 let dockEl: HTMLElement | undefined;
 let dockDot: HTMLElement | undefined;
 let dockStatus: HTMLElement | undefined;
@@ -132,6 +133,7 @@ async function trackDeploy(active: Session, commitSha: string, commitUrl: string
       if (run) {
         if (run.status === 'completed') {
           if (run.conclusion === 'success') {
+            clearPendingLogBadges();
             setDockMessage(`✓ ${label} · 已同步上线`, { linkHref: run.html_url, linkText: '记录' });
           } else {
             setDockMessage(`${label} · 构建未成功`, { error: true, linkHref: run.html_url, linkText: '查看' });
@@ -1276,6 +1278,7 @@ async function openLogEditor(filename?: string) {
       );
 
       const note: RepoLog = { name: targetName, sha: res.sha, content: md, hidden: entry.hidden === true, entry };
+      if (!existing && !note.hidden) pendingPublishedLogs.set(targetName, entry);
       logManager?.update(note);
       void trackDeploy(active, res.commit.sha, res.commit.html_url, `随记「${entry.title}」已保存`);
     },
@@ -1308,6 +1311,46 @@ async function openLogEditor(filename?: string) {
       sha, onHidden: () => editor.close(), dirty,
     }));
   }
+}
+
+function clearPendingLogBadges() {
+  pendingPublishedLogs.clear();
+  for (const node of document.querySelectorAll<HTMLElement>('[data-studio-pending-deploy]')) {
+    delete node.dataset.studioPendingDeploy;
+    node.querySelector('.studio-pending-badge')?.remove();
+  }
+}
+
+function openPendingLogPreview(entry: PublishedNote) {
+  openModal({
+    title: entry.title,
+    build(body) {
+      const meta = [entry.date?.replaceAll('-', '.'), entry.tag].filter(Boolean).join(' · ');
+      if (meta) body.append(el('p', 'studio-note-meta', meta));
+      body.append(el('p', 'studio-dialog-note', '这篇随记正在 GitHub Pages 构建上线（约 30 秒），先为你展示本地实时预览；右下角显示「已同步上线」后即可正常打开正式链接。'));
+      if (entry.quote) {
+        const bq = el('blockquote', 'quote', entry.quote);
+        body.append(bq);
+      }
+      const box = el('div', 'prose studio-preview-box');
+      box.innerHTML = renderSimpleMarkdown(entry.body ?? '', resolvePreviewImageUrl);
+      body.append(box);
+    },
+  });
+}
+
+function wirePendingLink(row: HTMLElement, link: HTMLAnchorElement, filename: string) {
+  if (!pendingPublishedLogs.has(filename)) return;
+  row.dataset.studioPendingDeploy = 'true';
+  if (!row.querySelector('.studio-pending-badge')) {
+    link.after(el('span', 'studio-pending-badge', '部署中 · 点此预览'));
+  }
+  link.addEventListener('click', (event) => {
+    const pending = pendingPublishedLogs.get(filename);
+    if (!pending) return;
+    event.preventDefault();
+    openPendingLogPreview(pending);
+  });
 }
 
 function updateLogDom(
@@ -1375,6 +1418,7 @@ function updateLogDom(
     const a = el('a', '', entry.title);
     a.href = `/log/${encodeURIComponent(slug)}/`;
     li.append(t, el('span', entry.tag ? 'tag' : '', entry.tag), a);
+    wirePendingLink(li, a, filename);
     decorateLogRow(li);
     homeLogList.prepend(li);
     flashElement(li);
@@ -1402,6 +1446,7 @@ function updateLogDom(
     h2.append(a);
     if (meta.hasChildNodes()) art.append(meta);
     art.append(h2);
+    wirePendingLink(li, a, filename);
     if (entry.excerpt) art.append(el('p', 'entry-description', entry.excerpt));
     if (entry.quote) {
       const quote = el('blockquote', 'quote quote-preview', entry.quote);
