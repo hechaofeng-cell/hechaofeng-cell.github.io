@@ -89,10 +89,35 @@ const tabs = [
             </div>
             <div class="admin-actions">
               <button class="button button-primary" type="submit">保存随记</button>
+              <button class="button" id="hide-log" type="button" hidden>隐藏这篇随记</button>
               <button class="button danger" id="delete-log" type="button" hidden>删除这篇随记</button>
             </div>
           </fieldset>
         </form>
+        <section class="admin-card admin-stack" id="hidden-logs" aria-labelledby="hidden-logs-heading">
+          <h2 id="hidden-logs-heading">隐藏的随记</h2>
+          <p class="admin-help">原文保存在 GitHub 私有仓库。重新公开会恢复原链接。公开过的内容可能留在旧提交里。</p>
+          <p class="admin-help">令牌需要对所选仓库拥有 Contents 读写权限。同一个令牌如果覆盖公私两个仓库，下面可留空。</p>
+          <form id="archive-connection" class="admin-stack" autocomplete="off">
+            <div class="admin-grid">
+              <label>私有仓库<input name="archiveRepo" value={`${site.repo.owner}/myweb-private-notes`} required spellcheck="false" /></label>
+              <label>分支<input name="archiveBranch" value="main" required spellcheck="false" /></label>
+            </div>
+            <label>私有仓库令牌
+              <input name="archiveToken" type="password" autocomplete="off" spellcheck="false" placeholder="当前令牌有私有仓库写入权限时可留空" />
+            </label>
+            <div class="admin-actions"><button class="button" type="submit">连接私有仓库</button></div>
+          </form>
+          <p id="archive-status" class="admin-status" role="status"></p>
+          <div id="archive-browser" class="admin-stack" hidden>
+            <label>选择隐藏随记<select id="hidden-log-file"><option value="">选择一篇</option></select></label>
+            <div id="hidden-log-detail" class="admin-stack" hidden>
+              <h3 id="hidden-log-title"></h3>
+              <label>Markdown 原文<textarea id="hidden-log-content" class="markdown-editor" rows="8" readonly></textarea></label>
+              <div class="admin-actions"><button class="button button-primary" id="restore-log" type="button">重新公开</button></div>
+            </div>
+          </div>
+        </section>
       </section>
       <section id="panel-now" role="tabpanel" aria-labelledby="tab-now" hidden>
         <form class="admin-card admin-stack" data-editor="now"></form>

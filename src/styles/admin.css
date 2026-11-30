@@ -66,4 +66,5 @@
 .record-group { display: grid; gap: 5px; }
 .record-group h3 { font-size: .95rem; }
 .admin-card[data-editor] h2 { margin: 0; }
+#hidden-logs { margin-top: 14px; }
 @media (max-width: 520px) { .admin-grid { grid-template-columns: 1fr; } }

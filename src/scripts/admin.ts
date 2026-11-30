@@ -7,10 +7,10 @@ import {
   type Repo, type RepoFile,
 } from '../lib/github-client';
 import { webUrl } from '../lib/public-links';
+import { hideLog, listHiddenLogs, logDirectory, readHiddenLog, restoreLog } from '../lib/log-visibility';
 import { createJsonEditor, editorInfo, type EditorKey } from './admin-fields';
 
 const storageKey = 'he-publishing-session';
-const logDirectory = 'src/content/log';
 const deployFallback = '已提交到 GitHub，约 30~60 秒自动生效。';
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -29,6 +29,15 @@ const workspaceFields = byId<HTMLFieldSetElement>('workspace-fields');
 const logForm = byId<HTMLFormElement>('log-editor');
 const logFile = byId<HTMLSelectElement>('log-file');
 const deleteLog = byId<HTMLButtonElement>('delete-log');
+const hideLogButton = byId<HTMLButtonElement>('hide-log');
+const archiveForm = byId<HTMLFormElement>('archive-connection');
+const archiveStatus = byId('archive-status');
+const archiveBrowser = byId('archive-browser');
+const hiddenFile = byId<HTMLSelectElement>('hidden-log-file');
+const hiddenDetail = byId('hidden-log-detail');
+const hiddenTitle = byId('hidden-log-title');
+const hiddenContent = byId<HTMLTextAreaElement>('hidden-log-content');
+const restoreLogButton = byId<HTMLButtonElement>('restore-log');
 const editMode = byId('edit-mode');
 const previewMode = byId('preview-mode');
 const bodyField = byId('body-field');
@@ -46,6 +55,8 @@ let busy = false;
 let tracking = 0;
 let logNames: string[] = [];
 let activeLog: { name: string; sha: string } | undefined;
+let archive: Session | undefined;
+let activeHidden: { name: string; sha: string } | undefined;
 let previewing = false;
 const dirty = new Set<HTMLFormElement>();
 const editors = new Map<EditorKey, JsonEditor>();
@@ -164,8 +175,47 @@ function fillLog(entry?: LogEntryInput) {
   }
   logFile.value = activeLog?.name ?? '';
   deleteLog.hidden = !activeLog;
+  hideLogButton.hidden = !activeLog;
   dirty.delete(logForm);
   setPreview(false);
+}
+
+function archiveMessage(text: string, error = false) {
+  archiveStatus.textContent = text;
+  archiveStatus.toggleAttribute('data-error', error);
+}
+
+function clearHiddenSelection() {
+  activeHidden = undefined;
+  hiddenFile.value = '';
+  hiddenTitle.textContent = '';
+  hiddenContent.value = '';
+  hiddenDetail.hidden = true;
+}
+
+function clearArchive() {
+  archive = undefined;
+  clearHiddenSelection();
+  archiveBrowser.hidden = true;
+  (archiveForm.elements.namedItem('archiveToken') as HTMLInputElement).value = '';
+  archiveMessage('');
+}
+
+function setHiddenChoices(names: string[]) {
+  hiddenFile.replaceChildren(new Option('选择一篇', ''), ...names.map((name) => new Option(name, name)));
+  clearHiddenSelection();
+}
+
+async function refreshArchive(source: Session, target: Session) {
+  try {
+    const names = await listHiddenLogs(source, target);
+    setHiddenChoices(names);
+    archiveBrowser.hidden = false;
+    archiveMessage(`已连接 ${target.repo.owner}/${target.repo.name} · ${names.length} 篇隐藏随记`);
+  } catch (error) {
+    setHiddenChoices([]);
+    archiveMessage(`无法刷新隐藏随记列表，请重新连接私有仓库。${message(error)}`, true);
+  }
 }
 
 function readLog(): LogEntryInput {
@@ -206,6 +256,7 @@ async function connect(candidate: Session) {
       editors.set(key, { file, read });
     }
     session = candidate;
+    clearArchive();
     ++tracking;
     publishStatus.hidden = true;
     publishLinks.replaceChildren();
@@ -236,6 +287,7 @@ function clearSession() {
   if (dirty.size && !window.confirm('退出会清除当前未保存的修改。继续退出？')) return;
   ++tracking;
   session = undefined;
+  clearArchive();
   dirty.clear();
   editors.clear();
   for (const form of editorForms.values()) form.replaceChildren();
@@ -380,8 +432,93 @@ logForm.addEventListener('submit', (event) => {
     activeLog = { name, sha: result.sha };
     refreshLogChoices();
     deleteLog.hidden = false;
+    hideLogButton.hidden = false;
     dirty.delete(logForm);
     void monitorDeploy(active, result.commit, summary);
+  }, operationError);
+});
+
+archiveForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const source = session;
+  if (!source) return;
+  const fields = new FormData(archiveForm);
+  const repository = String(fields.get('archiveRepo') ?? '').trim();
+  const [owner, name, extra] = repository.split('/');
+  if (!owner || !name || extra !== undefined) {
+    archiveMessage('请用「所有者/仓库名」填写私有仓库。', true);
+    return;
+  }
+  const branch = String(fields.get('archiveBranch') ?? '').trim();
+  const token = String(fields.get('archiveToken') ?? '').trim() || source.token;
+  const target = { repo: { owner, name, branch }, token };
+  void exclusive(async () => {
+    clearArchive();
+    archiveMessage('正在连接私有仓库…');
+    await verifyRepoAccess(target.repo, token);
+    const names = await listHiddenLogs(source, target);
+    archive = target;
+    setHiddenChoices(names);
+    archiveBrowser.hidden = false;
+    archiveMessage(`已连接 ${owner}/${name} · ${names.length} 篇隐藏随记`);
+  }, (error) => archiveMessage(message(error), true));
+});
+
+hiddenFile.addEventListener('change', () => {
+  const source = session;
+  const target = archive;
+  const name = hiddenFile.value;
+  clearHiddenSelection();
+  if (!source || !target || !name) return;
+  void exclusive(async () => {
+    const file = await readHiddenLog(source, target, name);
+    const note = parseLogMarkdown(file.content);
+    activeHidden = { name, sha: file.sha };
+    hiddenFile.value = name;
+    hiddenTitle.textContent = note.title;
+    hiddenContent.value = file.content;
+    hiddenDetail.hidden = false;
+  }, (error) => archiveMessage(message(error), true));
+});
+
+hideLogButton.addEventListener('click', () => {
+  const source = session;
+  const target = archive;
+  const log = activeLog;
+  if (!source || !log) return;
+  if (!target) {
+    archiveMessage('请先连接私有仓库，再隐藏随记。');
+    (archiveForm.elements.namedItem('archiveRepo') as HTMLInputElement).focus();
+    return;
+  }
+  if (dirty.has(logForm)) {
+    operationError(new Error('当前随记有未保存的修改。请先保存，再隐藏。'));
+    return;
+  }
+  if (!window.confirm(`隐藏「${getLogField('title').value}」？原文会先保存到私有仓库。部署完成后，公开页面会下架。`)) return;
+  void exclusive(async () => {
+    const commit = await hideLog(source, target, log.name, log.sha);
+    logNames = logNames.filter((name) => name !== log.name);
+    activeLog = undefined;
+    refreshLogChoices();
+    fillLog();
+    void monitorDeploy(source, commit, '已保存私有副本，并提交下架');
+    await refreshArchive(source, target);
+  }, operationError);
+});
+
+restoreLogButton.addEventListener('click', () => {
+  const source = session;
+  const target = archive;
+  const log = activeHidden;
+  if (!source || !target || !log
+    || !window.confirm(`重新公开「${hiddenTitle.textContent}」？部署完成后，任何访客都能打开原链接。`)) return;
+  void exclusive(async () => {
+    const result = await restoreLog(source, target, log.name, log.sha);
+    if (!logNames.includes(log.name)) logNames.push(log.name);
+    refreshLogChoices();
+    void monitorDeploy(source, result.commit, '已提交重新公开');
+    await refreshArchive(source, target);
   }, operationError);
 });
 
