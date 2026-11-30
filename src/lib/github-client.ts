@@ -94,15 +94,6 @@ export async function verifyRepoAccess(repo: Repo, token: string): Promise<void>
   await request(apiPath(repo, `/branches/${encodeURIComponent(repo.branch)}`), token);
 }
 
-export async function verifyPrivateRepo(repo: Repo, token: string): Promise<void> {
-  const result = await request<{ private: boolean; visibility: string; permissions?: { push: boolean } }>(
-    apiPath(repo, ''), token,
-  );
-  if (!result.private || result.visibility !== 'private' || !result.permissions?.push) {
-    throw new Error('隐藏随记需要有写入权限的 GitHub 私有仓库。');
-  }
-}
-
 export async function getRepoFile(repo: Repo, token: string, path: string): Promise<RepoFile> {
   const url = contentsPath(repo, path);
   url.searchParams.set('ref', repo.branch);
@@ -111,15 +102,6 @@ export async function getRepoFile(repo: Repo, token: string, path: string): Prom
     throw new Error('GitHub 未返回可编辑的文本文件。');
   }
   return { content: base64ToUtf8(file.content), sha: file.sha };
-}
-
-export async function findRepoFile(repo: Repo, token: string, path: string): Promise<RepoFile | undefined> {
-  try {
-    return await getRepoFile(repo, token, path);
-  } catch (error) {
-    if (error instanceof GitHubError && error.status === 404) return undefined;
-    throw error;
-  }
 }
 
 export async function listRepoDir(repo: Repo, token: string, path: string): Promise<DirectoryEntry[]> {
@@ -141,6 +123,15 @@ export async function upsertRepoFile(
 ) {
   const result = await request<WrittenFile>(contentsPath(repo, path), token, 'PUT', {
     content: utf8ToBase64(content), message, branch: repo.branch, sha,
+  });
+  return { sha: result.content.sha, commit: result.commit };
+}
+
+export async function upsertRepoBinaryFile(
+  repo: Repo, token: string, path: string, base64Content: string, message: string, sha?: string,
+) {
+  const result = await request<WrittenFile>(contentsPath(repo, path), token, 'PUT', {
+    content: base64Content.replace(/\s+/g, ''), message, branch: repo.branch, sha,
   });
   return { sha: result.content.sha, commit: result.commit };
 }

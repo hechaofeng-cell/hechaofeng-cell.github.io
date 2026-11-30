@@ -7,6 +7,7 @@ export interface LogEntryInput {
   excerpt?: string;
   quote?: string;
   quoteAuthor?: string;
+  hidden?: boolean;
   body: string;
 }
 
@@ -40,7 +41,41 @@ export function serializeLogMarkdown(input: LogEntryInput): string {
   for (const field of optionalFields) {
     if (input[field]?.trim()) lines.push(`${field}: ${JSON.stringify(input[field])}`);
   }
+  if (input.hidden === true) lines.push('hidden: true');
   return ['---', ...lines, '---', input.body].join('\n');
+}
+
+function readFrontmatter(raw: string) {
+  const match = raw.match(/^(\uFEFF?---[ \t]*(\r?\n))([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m);
+  if (!match || match.index !== 0) throw new Error('随记缺少有效的 YAML frontmatter。');
+  return { opening: match[1], newline: match[2], fields: match[3], bodyStart: match[0].length };
+}
+
+function readHiddenField(fields: string) {
+  const matches = [...fields.matchAll(/^hidden[ \t]*:[^\r\n]*(?:\r?\n|$)/gm)];
+  if (matches.length > 1) throw new Error('随记包含重复的 hidden 字段。');
+  const field = matches[0];
+  if (!field) return undefined;
+  const value = field[0].match(/^(hidden[ \t]*:[ \t]*)(true|True|TRUE|false|False|FALSE)([ \t]*(?:[ \t]#[^\r\n]*)?)(\r?\n|$)$/);
+  if (!value) throw new Error('随记的 hidden 字段须为布尔值。');
+  return { start: field.index, length: field[0].length, hidden: value[2].toLowerCase() === 'true',
+    prefix: value[1], suffix: value[3], newline: value[4] };
+}
+
+export function readLogHidden(raw: string): boolean {
+  return readHiddenField(readFrontmatter(raw).fields)?.hidden === true;
+}
+
+export function setLogHidden(raw: string, hidden: boolean): string {
+  const { opening, newline, fields } = readFrontmatter(raw);
+  const field = readHiddenField(fields);
+  if (hidden && field?.hidden || !hidden && !field) return raw;
+  const start = opening.length + (field?.start ?? fields.length);
+  const end = start + (field?.length ?? 0);
+  const replacement = hidden
+    ? `${field?.prefix ?? 'hidden: '}true${field?.suffix ?? ''}${field?.newline ?? newline}`
+    : (field?.suffix.includes('#') ? `${field.suffix}${field.newline}` : '');
+  return raw.slice(0, start) + replacement + raw.slice(end);
 }
 
 function readScalar(value: string): string {
@@ -63,12 +98,13 @@ function readScalar(value: string): string {
 }
 
 export function parseLogMarkdown(raw: string): LogEntryInput {
-  const match = raw.replace(/^\uFEFF/, '').match(/^---[ \t]*\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m);
-  if (!match || match.index !== 0) throw new Error('随记缺少有效的 YAML frontmatter。');
+  const frontmatter = readFrontmatter(raw);
+  const hidden = readHiddenField(frontmatter.fields)?.hidden;
 
   const fields = new Map<string, string>();
-  for (const line of match[1].split(/\r?\n/)) {
+  for (const line of frontmatter.fields.split(/\r?\n/)) {
     if (/^\s*(?:#.*)?$/.test(line)) continue;
+    if (/^hidden[ \t]*:/.test(line)) continue;
     const field = line.match(/^([a-zA-Z][\w-]*):[ \t]*(.*)$/);
     if (!field || fields.has(field[1])) throw new Error('随记的 YAML 字段格式有误或存在重复字段。');
     fields.set(field[1], readScalar(field[2]));
@@ -81,7 +117,8 @@ export function parseLogMarkdown(raw: string): LogEntryInput {
     throw new Error('请提供随记标题、有效日期和分类。');
   }
 
-  const entry: LogEntryInput = { title, date, tag, body: raw.replace(/^\uFEFF/, '').slice(match[0].length) };
+  const entry: LogEntryInput = { title, date, tag, body: raw.slice(frontmatter.bodyStart) };
+  if (hidden !== undefined) entry.hidden = hidden;
   for (const field of optionalFields) {
     const value = fields.get(field);
     if (value?.trim()) entry[field] = value;
@@ -115,19 +152,28 @@ function safeLink(url: string): boolean {
   return /^(?:https?:\/\/|mailto:)/i.test(url) || !/^[^/?#]*[:&]/.test(url);
 }
 
-function renderInline(text: string, allowLinks = true): string {
-  const tokens = /`([^`]+)`|\[([^\]]+)\]\(([^\s()]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|\*([^*]+)\*|_([^_]+)_/g;
-  return text.replace(tokens, (token, code, label, url, bold, boldAlt, italic, italicAlt) => {
+function safeImageUrl(url: string): boolean {
+  if (!url || /[\\\s\u0000-\u001f]/.test(url) || url.startsWith('//')) return false;
+  return /^(?:https?:\/\/|blob:)/i.test(url) || url.startsWith('/') || !/^[^/?#]*[:&]/.test(url);
+}
+
+function renderInline(text: string, allowLinks = true, resolveImageUrl?: (url: string) => string): string {
+  const tokens = /`([^`]+)`|!\[([^\]]*)\]\(([^\s()]+)\)|\[([^\]]+)\]\(([^\s()]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|\*([^*]+)\*|_([^_]+)_/g;
+  return text.replace(tokens, (token, code, imgAlt, imgUrl, label, url, bold, boldAlt, italic, italicAlt) => {
     if (code) return `<code>${code}</code>`;
+    if (imgUrl !== undefined) {
+      const resolved = resolveImageUrl ? resolveImageUrl(imgUrl) : imgUrl;
+      return safeImageUrl(resolved) ? `<img src="${escapeHtml(resolved)}" alt="${imgAlt}" loading="lazy" />` : token;
+    }
     if (label) {
-      return allowLinks && safeLink(url) ? `<a href="${url}">${renderInline(label, false)}</a>` : token;
+      return allowLinks && safeLink(url) ? `<a href="${url}">${renderInline(label, false, resolveImageUrl)}</a>` : token;
     }
     if (bold || boldAlt) return `<strong>${bold || boldAlt}</strong>`;
     return `<em>${italic || italicAlt}</em>`;
   });
 }
 
-export function renderSimpleMarkdown(md: string): string {
+export function renderSimpleMarkdown(md: string, resolveImageUrl?: (url: string) => string): string {
   const lines = escapeHtml(md).split(/\r?\n/);
   const html: string[] = [];
   let block: 'paragraph' | 'quote' | 'list' | undefined;
@@ -151,7 +197,7 @@ export function renderSimpleMarkdown(md: string): string {
     if (heading) {
       flush();
       const level = heading[1].length;
-      html.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
+      html.push(`<h${level}>${renderInline(heading[2], true, resolveImageUrl)}</h${level}>`);
       continue;
     }
     const quote = line.match(/^ {0,3}&gt;[ \t]?(.*)$/);
@@ -159,7 +205,7 @@ export function renderSimpleMarkdown(md: string): string {
     const next = quote ? 'quote' : item ? 'list' : 'paragraph';
     if (block !== next) flush();
     block = next;
-    pending.push(renderInline(quote?.[1] ?? item?.[1] ?? line));
+    pending.push(renderInline(quote?.[1] ?? item?.[1] ?? line, true, resolveImageUrl));
   }
   flush();
   return html.join('\n');

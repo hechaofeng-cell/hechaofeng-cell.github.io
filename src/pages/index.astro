@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import type { Project } from '../lib/site-data';
 import SectionHeading from '../components/SectionHeading.astro';
 import TagList from '../components/TagList.astro';
+import NovemberMemory from '../components/NovemberMemory.astro';
 import site from '../data/site.json';
 import now from '../data/now.json';
 import projectsData from '../data/projects.json';
@@ -11,11 +12,18 @@ import { webUrl } from '../lib/public-links';
 
 const projects: Project[] = projectsData;
 
-const logs = (await getLogs()).slice(0, 4);
+const allLogs = await getLogs();
+const logs = allLogs.slice(0, 4);
 const featured = projects.filter((project) => project.featured);
 const latestQuote = logs.find((entry) => entry.data.quote);
 const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
   .format(new Date(`${now.updatedAt.replace('.', '-')}-01T00:00:00Z`));
+const rooms = [
+  { href: '/shelf/', title: '日常', detail: '打球、游戏和生活小记' },
+  { href: '/log/?category=reading', title: '阅读与想法', detail: '读书摘录、英语笔记和思考' },
+  { href: '/projects/', title: '项目', detail: '代码作品和开发记录' },
+  { href: '#november-memory', title: '成长', detail: '记忆树、时间轴和成长清单' },
+];
 ---
 <BaseLayout>
   <section class="hero-stage" data-hero-stage>
@@ -45,6 +53,15 @@ const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric',
     </div>
   </section>
 
+  <nav class="home-rooms" aria-label="数字客厅分区">
+    {rooms.map((room) => (
+      <a class="home-room" href={room.href}>
+        <span class="home-room-title">{room.title}<span aria-hidden="true">↗</span></span>
+        <span class="home-room-detail">{room.detail}</span>
+      </a>
+    ))}
+  </nav>
+
   <section class="home-section" aria-labelledby="now-heading" data-reveal>
     <SectionHeading id="now-heading" label="NOW" title="此刻近况">
       <span class="section-meta" lang="en">Updated {updated}</span>
@@ -61,6 +78,7 @@ const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric',
         </article>
       ))}
     </div>
+    <NovemberMemory logs={allLogs} />
   </section>
 
   {featured.length > 0 && (
@@ -102,3 +120,29 @@ const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric',
     {logs.length === 0 && <p class="card-note">还没有随记。</p>}
   </section>
 </BaseLayout>
+
+<style>
+  .home-rooms {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding-block: 0 clamp(20px, 3vw, 32px);
+  }
+
+  .home-room {
+    display: grid;
+    gap: 3px;
+    padding: 12px clamp(10px, 1.5vw, 16px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--surface) 45%, var(--bg));
+    transition: background 180ms ease, border-color 180ms ease;
+  }
+
+  .home-room:hover { background: var(--surface); border-color: var(--border-strong); }
+  .home-room-title { display: flex; justify-content: space-between; gap: 6px; font: 650 1rem/1.5 var(--font-heading); }
+  .home-room-title span { color: var(--accent); font-family: var(--font-body); font-size: .78rem; }
+  .home-room-detail { color: var(--ink-2); font-size: .78rem; line-height: 1.55; }
+  @media (max-width: 700px) { .home-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (prefers-reduced-motion: reduce) { .home-room { transition: none; } }
+</style>

@@ -1,0 +1,344 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import GrowthChecklist from './GrowthChecklist.astro';
+import '../styles/memory.css';
+
+interface Props {
+  logs: CollectionEntry<'log'>[];
+}
+
+const { logs } = Astro.props;
+
+const topics = [
+  { id: 'english', tag: 'English', label: '英语', x: 27, y: 39 },
+  { id: 'projects', tag: 'Code', label: '代码', x: 70, y: 29 },
+  { id: 'reading', tag: 'Reading', label: '阅读', x: 77, y: 55 },
+  { id: 'life', tag: 'Life', label: '日常', x: 34, y: 67 },
+] as const;
+
+const entries = logs.filter(({ data }) => data.date.startsWith('2026-11-') && !data.preview);
+const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
+---
+{entries.length > 0 && (
+  <details id="november-memory" class="memory-disclosure" data-memory-disclosure>
+    <summary class="memory-summary">
+      <span class="memory-summary-title">11 月回顾</span>
+      <span class="memory-summary-note">记忆树 · {entries.length} 篇随记</span>
+      <span class="memory-chevron" aria-hidden="true"></span>
+    </summary>
+    <div class="memory-panel">
+      <figure class="memory-tree">
+        <div class="memory-scene" data-memory-scene>
+          <img
+            class="memory-tree-image"
+            src="/memory/november-tree.webp"
+            width="1536"
+            height="1024"
+            alt="几缕灯光缠绕着一株水彩银杏树"
+            loading="lazy"
+            decoding="async"
+          />
+          <canvas class="memory-scene-light" data-memory-light aria-hidden="true"></canvas>
+          <div class="memory-branches" data-memory-branches hidden>
+            {topics.map((topic) => {
+              const count = entries.filter(({ data }) => data.tag === topic.tag).length;
+              return count > 0 && (
+                <button
+                  type="button"
+                  class="memory-branch"
+                  style={`--branch-x:${topic.x}%;--branch-y:${topic.y}%`}
+                  data-memory-topic={topic.tag}
+                  data-memory-path={topic.id}
+                  aria-pressed="false"
+                  aria-controls="memory-timeline"
+                >
+                  <span>{topic.label}</span>
+                  <small>{count} 篇</small>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <figcaption class="memory-tree-caption">
+          <p class="memory-tree-hint" data-memory-hint hidden>点击树上枝头按主题展开，或点日期查看当天记录</p>
+          <div class="memory-controls-bar" data-memory-controls hidden>
+            <div class="memory-dates" role="group" aria-label="按 11 月有随记的日期筛选" data-memory-dates>
+              {dates.map((date) => (
+                <button
+                  class="memory-date-button"
+                  type="button"
+                  data-memory-date={date}
+                  aria-label={`11 月 ${Number(date.slice(8))} 日`}
+                  aria-controls="memory-timeline"
+                  aria-pressed="false"
+                >{date.slice(8)} 日</button>
+              ))}
+            </div>
+            <div class="memory-actions">
+              <button
+                type="button"
+                class="memory-toggle-all"
+                data-memory-all
+                aria-pressed="false"
+                aria-controls="memory-timeline"
+              >查看全部 {entries.length} 篇</button>
+              <a href="/log/2026-11-30-november-review-preview/">阅读完整回顾 <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="memory-ask" data-memory-ask hidden>
+            <form class="memory-ask-form" data-memory-ask-form>
+              <input
+                type="search"
+                name="question"
+                placeholder="问记忆树，比如：我 11 月怎么练四级阅读的？"
+                aria-label="向记忆树提问"
+                autocomplete="off"
+                required
+              />
+              <button type="submit" class="memory-ask-submit" data-memory-ask-submit>问记忆树</button>
+            </form>
+            <div class="memory-ask-examples" aria-label="示例问题">
+              <button type="button" data-memory-example="我 11 月怎么练四级阅读的？">11 月怎么练四级阅读？</button>
+              <button type="button" data-memory-example="11 月做了哪些代码项目？">11 月做了哪些代码项目？</button>
+            </div>
+            <p class="memory-ask-status" data-memory-ask-status role="status" hidden></p>
+            <div class="memory-ask-result" data-memory-ask-result hidden>
+              <div class="prose memory-ask-answer" data-memory-ask-answer></div>
+              <div class="memory-ask-sources" data-memory-ask-sources hidden></div>
+            </div>
+          </div>
+        </figcaption>
+      </figure>
+
+      <section id="memory-timeline" class="memory-timeline" aria-labelledby="memory-timeline-title" data-memory-timeline>
+        <header class="memory-timeline-header">
+          <div>
+            <h3 id="memory-timeline-title" data-memory-status role="status">全部记录 · {entries.length} 篇</h3>
+          </div>
+          <div class="memory-actions">
+            <button type="button" class="memory-reset" data-memory-reset hidden>收起</button>
+          </div>
+        </header>
+
+        <ol class="memory-entries">
+          {entries.map(({ id, data }, index) => (
+            <li class="memory-entry" data-memory-entry={data.tag} data-entry-date={data.date} style={`--entry-delay:${index * 40}ms`}>
+              <a class="memory-card" href={`/log/${encodeURIComponent(id)}/`}>
+                <div class="memory-card-meta">
+                  <time datetime={data.date}>{data.date.slice(5).replace('-', ' / ')}</time>
+                  <span class="memory-card-topic">{topics.find((topic) => topic.tag === data.tag)?.label}</span>
+                </div>
+                <h4>{data.title}</h4>
+                {data.excerpt && <p>{data.excerpt}</p>}
+                <span class="memory-card-arrow" aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <GrowthChecklist />
+    </div>
+  </details>
+)}
+
+<script>
+  import { askMemoryTree, getAiEndpoint } from '../lib/ai-client';
+  import { renderSimpleMarkdown } from '../lib/content-format';
+  import { searchMemoryIndex, type PublicMemoryIndexItem } from '../lib/memory-search';
+  import { initMemoryLight } from '../scripts/memory-light';
+
+  const page = document.querySelector<HTMLDetailsElement>('[data-memory-disclosure]');
+  const branches = page?.querySelector<HTMLElement>('[data-memory-branches]');
+  const hint = page?.querySelector<HTMLElement>('[data-memory-hint]');
+  const controls = page?.querySelector<HTMLElement>('[data-memory-controls]');
+  const calendar = page?.querySelector<HTMLElement>('[data-memory-dates]');
+  const showAll = page?.querySelector<HTMLButtonElement>('[data-memory-all]');
+  const timeline = page?.querySelector<HTMLElement>('[data-memory-timeline]');
+  const reset = page?.querySelector<HTMLButtonElement>('[data-memory-reset]');
+  const status = page?.querySelector<HTMLElement>('[data-memory-status]');
+  const topics = [...(branches?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
+  const days = [...(calendar?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
+  const filters = [...topics, ...days, ...(showAll ? [showAll] : [])];
+  const entries = [...(page?.querySelectorAll<HTMLElement>('[data-memory-entry]') ?? [])];
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const light = page && initMemoryLight(page, reducedMotion);
+  let selected: HTMLButtonElement | undefined;
+  let entryAnimations: Animation[] = [];
+
+  function openLinkedMemory() {
+    if (page && window.location.hash === '#november-memory') page.open = true;
+  }
+
+  openLinkedMemory();
+  window.addEventListener('hashchange', openLinkedMemory);
+
+  function selectFilter(button?: HTMLButtonElement) {
+    selected = button === selected ? undefined : button;
+    const isAll = selected === showAll;
+    const topic = selected?.dataset.memoryTopic;
+    const date = selected?.dataset.memoryDate;
+    for (const filter of filters) {
+      filter.setAttribute('aria-pressed', String(filter === selected));
+    }
+
+    entryAnimations.forEach((animation) => animation.cancel());
+    if (!selected) {
+      if (timeline) timeline.hidden = true;
+      for (const branch of topics) branch.toggleAttribute('data-memory-day-match', false);
+      light?.illuminate([]);
+      return;
+    }
+
+    for (const entry of entries) {
+      entry.hidden = Boolean(
+        !isAll && ((topic && entry.dataset.memoryEntry !== topic) || (date && entry.dataset.entryDate !== date)),
+      );
+    }
+    const visible = entries.filter((entry) => !entry.hidden);
+    const tags = new Set(visible.map((entry) => entry.dataset.memoryEntry));
+    const litPaths: string[] = [];
+    for (const branch of topics) {
+      const matchesDate = Boolean((date || isAll) && tags.has(branch.dataset.memoryTopic));
+      branch.toggleAttribute('data-memory-day-match', Boolean(date && tags.has(branch.dataset.memoryTopic)));
+      if ((branch === selected || matchesDate) && branch.dataset.memoryPath) litPaths.push(branch.dataset.memoryPath);
+    }
+    light?.illuminate(litPaths);
+
+    if (timeline) timeline.hidden = false;
+    entryAnimations = reducedMotion.matches ? [] : visible.map((entry, index) => entry.animate(
+      [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 240, delay: index * 38, easing: 'ease-out', fill: 'backwards' },
+    ));
+
+    if (status) {
+      const label = isAll
+        ? '全部记录'
+        : selected.getAttribute('aria-label') ?? selected.querySelector('span')?.textContent ?? '全部记录';
+      status.textContent = `${label} · ${visible.length} 篇`;
+    }
+  }
+
+  if (branches && controls && timeline && reset) {
+    branches.hidden = false;
+    if (hint) hint.hidden = false;
+    controls.hidden = false;
+    reset.hidden = false;
+    timeline.hidden = true;
+    reset.addEventListener('click', () => {
+      const previous = selected;
+      selectFilter();
+      previous?.focus({ preventScroll: true });
+    });
+    for (const filter of filters) {
+      filter.addEventListener('click', () => selectFilter(filter));
+    }
+  }
+
+  const askBox = page?.querySelector<HTMLElement>('[data-memory-ask]');
+  const askForm = page?.querySelector<HTMLFormElement>('[data-memory-ask-form]');
+  const askInput = askForm?.querySelector<HTMLInputElement>('input[name="question"]');
+  const askSubmit = page?.querySelector<HTMLButtonElement>('[data-memory-ask-submit]');
+  const askStatus = page?.querySelector<HTMLElement>('[data-memory-ask-status]');
+  const askResult = page?.querySelector<HTMLElement>('[data-memory-ask-result]');
+  const askAnswer = page?.querySelector<HTMLElement>('[data-memory-ask-answer]');
+  const askSources = page?.querySelector<HTMLElement>('[data-memory-ask-sources]');
+  let cachedIndex: PublicMemoryIndexItem[] | undefined;
+  let asking = false;
+
+  async function loadPublicIndex(): Promise<PublicMemoryIndexItem[]> {
+    if (cachedIndex) return cachedIndex;
+    const response = await fetch('/search-index.json');
+    if (!response.ok) throw new Error('无法读取公开随记索引。');
+    cachedIndex = (await response.json()) as PublicMemoryIndexItem[];
+    return cachedIndex;
+  }
+
+  function renderSources(items: Array<{ title: string; date: string; url?: string }>) {
+    if (!askSources) return;
+    const valid = items.filter((item) => item.url);
+    askSources.replaceChildren();
+    askSources.hidden = valid.length === 0;
+    if (!valid.length) return;
+
+    const label = document.createElement('span');
+    label.className = 'memory-ask-sources-label';
+    label.textContent = '参考随记';
+    askSources.append(label);
+
+    for (const item of valid) {
+      const link = document.createElement('a');
+      link.className = 'memory-ask-source-link';
+      link.href = item.url!;
+      link.textContent = `${item.date.replaceAll('-', '.')} · ${item.title} ↗`;
+      askSources.append(link);
+    }
+  }
+
+  async function submitQuestion(rawQuestion: string) {
+    const question = rawQuestion.trim();
+    if (!question || asking || !askStatus || !askResult || !askAnswer || !askSubmit) return;
+    asking = true;
+    askSubmit.disabled = true;
+    askSubmit.textContent = '检索中…';
+    askStatus.hidden = false;
+    askStatus.dataset.error = 'false';
+    askStatus.textContent = '正在公开随记里查找相关记录…';
+
+    try {
+      const index = await loadPublicIndex();
+      const matched = searchMemoryIndex(index, question, 5);
+      const endpoint = getAiEndpoint();
+
+      if (!endpoint) {
+        askStatus.hidden = true;
+        askAnswer.innerHTML = matched.length
+          ? `<p>已从公开随记里找到 ${matched.length} 篇最相关记录（部署 Vercel AI 服务并在 <code>site.json</code> 填入 <code>aiEndpoint</code> 后，这里会自动结合原文生成完整回答）：</p>`
+          : '<p>公开随记里暂未找到直接匹配的记录。</p>';
+        renderSources(matched);
+        askResult.hidden = false;
+        return;
+      }
+
+      askStatus.textContent = `已找到 ${matched.length} 篇相关随记，正在整理回答…`;
+      const result = await askMemoryTree(endpoint, {
+        question,
+        contexts: matched.map((item) => ({
+          id: item.id,
+          title: item.title,
+          date: item.date,
+          tag: item.tag,
+          url: item.url,
+          content: item.content,
+        })),
+      });
+      askStatus.hidden = true;
+      askAnswer.innerHTML = renderSimpleMarkdown(result.answer);
+      renderSources(result.sources);
+      askResult.hidden = false;
+    } catch (error) {
+      askStatus.textContent = error instanceof Error ? error.message : '问答暂时不可用，请稍后重试。';
+      askStatus.dataset.error = 'true';
+      askStatus.hidden = false;
+    } finally {
+      asking = false;
+      askSubmit.disabled = false;
+      askSubmit.textContent = '问记忆树';
+    }
+  }
+
+  if (askBox && askForm && askInput) {
+    askBox.hidden = false;
+    askForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      void submitQuestion(askInput.value);
+    });
+    for (const btn of askBox.querySelectorAll<HTMLButtonElement>('[data-memory-example]')) {
+      btn.addEventListener('click', () => {
+        const example = btn.dataset.memoryExample ?? '';
+        askInput.value = example;
+        void submitQuestion(example);
+      });
+    }
+  }
+</script>

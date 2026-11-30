@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { About, Project, Shelf } from '../src/lib/site-data.ts';
 import {
   base64ToUtf8, buildLogFilename, isLogDate, parseLogMarkdown, renderSimpleMarkdown, serializeLogMarkdown,
-  utf8ToBase64, type LogEntryInput,
+  setLogHidden, utf8ToBase64, type LogEntryInput,
 } from '../src/lib/content-format.ts';
 
 test('UTF-8 and GitHub base64 round-trip with Chinese, emoji and wrapped lines', () => {
@@ -35,6 +35,27 @@ test('log frontmatter preserves quotes, colons, backslashes, newlines and option
   assert.throws(() => parseLogMarkdown(raw.replace('2026-11-24', '2026-02-30')), /有效日期/);
 });
 
+test('hidden is parsed as a boolean and serialized only when true', () => {
+  const entry: LogEntryInput = { title: '随记', date: '2026-11-30', tag: 'Life', body: '正文\nhidden: true\n' };
+  const open = serializeLogMarkdown(entry);
+  const hidden = serializeLogMarkdown({ ...entry, hidden: true });
+  assert.equal(hidden, open.replace('\n---\n', '\nhidden: true\n---\n'));
+  assert.deepEqual(parseLogMarkdown(hidden), { ...entry, hidden: true });
+  assert.deepEqual(parseLogMarkdown(hidden.replace('hidden: true', 'hidden: false # comment')), { ...entry, hidden: false });
+  assert.equal(serializeLogMarkdown({ ...entry, hidden: false }), open);
+  assert.throws(() => parseLogMarkdown(hidden.replace('hidden: true', 'hidden: "true"')), /布尔值/);
+  assert.throws(() => parseLogMarkdown(hidden.replace('hidden: true', 'hidden: true\nhidden: false')), /重复/);
+});
+
+test('visibility changes retain frontmatter comments and never modify the Markdown body', () => {
+  const source = '---\ntitle: "随记"\ndate: 2026-11-30\ntag: Life\nhidden : false  # 备注\n---\n\n# 正文\nhidden: true';
+  const hidden = setLogHidden(source, true);
+  assert.equal(hidden, source.replace('hidden : false', 'hidden : true'));
+  assert.equal(setLogHidden(hidden, false), source.replace('hidden : false', ''));
+  const multiline = '---\ntitle: 随记\nexcerpt: |-\n  hidden: true\n---\n正文';
+  assert.equal(setLogHidden(setLogHidden(multiline, true), false), multiline);
+});
+
 test('filenames use safe, stable slugs for English, mixed and Chinese titles', () => {
   const filename = (title: string) => buildLogFilename('2026-11-24', title);
   assert.equal(filename(' A quiet note! '), '2026-11-24-a-quiet-note.md');
@@ -61,6 +82,15 @@ test('Markdown previews escape HTML, reject unsafe links and render common block
   assert.match(html, /<a href="\/log\/">随记<\/a>/);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<(?:script|img)\b|href="(?:javascript:|java&amp;|data:)/i);
+});
+
+test('Markdown previews render safe images and reject unsafe image URLs', () => {
+  const html = renderSimpleMarkdown(
+    '![截图](/uploads/log/2026-11/demo.png)\n![恶意](javascript:alert(1))',
+    (url) => (url.startsWith('/uploads/') ? 'blob:http://127.0.0.1/demo' : url),
+  );
+  assert.match(html, /<img src="blob:http:\/\/127\.0\.0\.1\/demo" alt="截图" loading="lazy" \/>/);
+  assert.doesNotMatch(html, /<img[^>]+src="javascript:/i);
 });
 
 test('sample JSON data conforms to the public pages and publishing forms', () => {
@@ -161,6 +191,7 @@ test('all Markdown files have valid frontmatter and bodies', () => {
   for (const file of files) {
     const entry = parseLogMarkdown(readFileSync(new URL(file, folder), 'utf8'));
     assert.ok(entry.body.trim());
-    assert.deepEqual(parseLogMarkdown(serializeLogMarkdown(entry)), entry);
+    const { hidden, ...publicFields } = entry;
+    assert.deepEqual(parseLogMarkdown(serializeLogMarkdown(entry)), hidden ? entry : publicFields);
   }
 });

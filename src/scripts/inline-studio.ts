@@ -6,12 +6,16 @@ import {
   deleteRepoFile, getLatestDeployRun, getRepoFile, upsertRepoFile, verifyRepoAccess,
   type Repo,
 } from '../lib/github-client';
+import { logDirectory as LOG_DIR, type RepoLog } from '../lib/log-visibility';
+import { bindImageUploadControls, resolvePreviewImageUrl } from '../lib/image-upload';
 import { emailUrl, webUrl } from '../lib/public-links';
 import type { About, Project, Shelf, ShelfCustomCategory, ShelfCustomItem } from '../lib/site-data';
+import { attachAiOrganizeControls } from './ai-organize-panel';
+import { button, el, errorText, makeInput, openModal } from './studio-dialog';
+import { createLogManager, placeLogTimelineRow, refreshLogFilter, type PublishedNote } from './studio-log-manager';
 
 const SESSION_KEY = 'he-publishing-session';
 const PAUSED_KEY = 'he-inline-studio-paused';
-const LOG_DIR = 'src/content/log';
 
 interface Session {
   repo: Repo;
@@ -46,7 +50,10 @@ let dockEl: HTMLElement | undefined;
 let dockDot: HTMLElement | undefined;
 let dockStatus: HTMLElement | undefined;
 let dockToggleBtn: HTMLButtonElement | undefined;
+let dockStudioBtn: HTMLButtonElement | undefined;
 let dockLink: HTMLAnchorElement | undefined;
+let logManager: ReturnType<typeof createLogManager> | undefined;
+let logEditorRequest = 0;
 
 function readSession(): Session | undefined {
   try {
@@ -82,21 +89,6 @@ function todayIso(): string {
 function currentMonth(): string {
   const d = new Date();
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : '操作失败，请稍后重试。';
-}
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className = '',
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 function flashElement(node: Element | null | undefined) {
@@ -175,127 +167,6 @@ async function saveJson<T>(
   const content = JSON.stringify(updated, null, 2) + '\n';
   const result = await upsertRepoFile(active.repo, active.token, path, content, commitMessage, sha);
   return { data: updated, commit: result.commit };
-}
-
-/* ---------- Modal builder ---------- */
-
-interface ModalOptions {
-  title: string;
-  submitLabel?: string;
-  dangerLabel?: string;
-  build: (body: HTMLElement) => void;
-  onSubmit: () => Promise<void>;
-  onDanger?: () => Promise<void>;
-}
-
-function openModal(opts: ModalOptions) {
-  const dialog = el('dialog', 'studio-dialog');
-  const head = el('div', 'studio-dialog-head');
-  head.append(el('h2', '', opts.title));
-  const closeBtn = el('button', 'studio-dialog-close', '×');
-  closeBtn.type = 'button';
-  closeBtn.setAttribute('aria-label', '关闭');
-  head.append(closeBtn);
-
-  const form = el('form', 'studio-dialog-form');
-  const body = el('div', 'studio-dialog-body');
-  const errorBox = el('p', 'studio-error');
-  errorBox.hidden = true;
-
-  opts.build(body);
-  body.append(errorBox);
-
-  const foot = el('div', 'studio-dialog-foot');
-  let dangerBtn: HTMLButtonElement | undefined;
-  if (opts.dangerLabel && opts.onDanger) {
-    dangerBtn = el('button', 'button danger', opts.dangerLabel);
-    dangerBtn.type = 'button';
-    foot.append(dangerBtn);
-  }
-
-  const right = el('div', 'studio-foot-right');
-  const cancelBtn = el('button', 'button', '取消');
-  cancelBtn.type = 'button';
-  const submitBtn = el('button', 'button button-primary', opts.submitLabel ?? '保存并发布');
-  submitBtn.type = 'submit';
-  right.append(cancelBtn, submitBtn);
-  foot.append(right);
-
-  form.append(body, foot);
-  dialog.append(head, form);
-  document.body.append(dialog);
-
-  const destroy = () => {
-    dialog.close();
-    dialog.remove();
-  };
-
-  closeBtn.addEventListener('click', destroy);
-  cancelBtn.addEventListener('click', destroy);
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) destroy();
-  });
-  dialog.addEventListener('cancel', (e) => {
-    e.preventDefault();
-    destroy();
-  });
-
-  const setBusy = (busy: boolean, label?: string) => {
-    submitBtn.disabled = busy;
-    cancelBtn.disabled = busy;
-    closeBtn.disabled = busy;
-    if (dangerBtn) dangerBtn.disabled = busy;
-    submitBtn.textContent = label ?? (opts.submitLabel ?? '保存并发布');
-  };
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    errorBox.hidden = true;
-    setBusy(true, '正在保存…');
-    void opts.onSubmit()
-      .then(() => destroy())
-      .catch((err) => {
-        errorBox.textContent = errorText(err);
-        errorBox.hidden = false;
-        setBusy(false);
-      });
-  });
-
-  if (dangerBtn && opts.onDanger) {
-    const runDanger = opts.onDanger;
-    dangerBtn.addEventListener('click', () => {
-      errorBox.hidden = true;
-      setBusy(true, '正在删除…');
-      void runDanger()
-        .then(() => destroy())
-        .catch((err) => {
-          errorBox.textContent = errorText(err);
-          errorBox.hidden = false;
-          setBusy(false);
-        });
-    });
-  }
-
-  dialog.showModal();
-  const firstInput = body.querySelector<HTMLElement>('input:not([type="checkbox"]), textarea, select');
-  firstInput?.focus();
-}
-
-function makeInput(
-  labelText: string,
-  value = '',
-  opts?: { type?: string; required?: boolean; placeholder?: string; hint?: string; mono?: boolean },
-) {
-  const label = el('label', '', labelText);
-  if (opts?.hint) label.append(el('span', 'studio-hint', opts.hint));
-  const input = document.createElement('input');
-  input.type = opts?.type ?? 'text';
-  input.value = value;
-  input.required = opts?.required ?? false;
-  if (opts?.placeholder) input.placeholder = opts.placeholder;
-  if (opts?.mono) input.className = 'studio-mono';
-  label.append(input);
-  return { label, input };
 }
 
 function makeTextarea(
@@ -1245,9 +1116,11 @@ async function openShelfCustomItemEditor(categoryId: string, itemId?: string, it
   });
 }
 
-async function openLogEditor(filename?: string, rowEl?: HTMLElement) {
+async function openLogEditor(filename?: string) {
   const active = session;
   if (!active) return;
+  const request = ++logEditorRequest;
+  const parentDialog = document.activeElement?.closest<HTMLDialogElement>('dialog.studio-dialog-wide');
 
   let existing: LogEntryInput | undefined;
   let existingSha: string | undefined;
@@ -1255,11 +1128,17 @@ async function openLogEditor(filename?: string, rowEl?: HTMLElement) {
     setDockMessage('正在读取随记…');
     try {
       const file = await getRepoFile(active.repo, active.token, `${LOG_DIR}/${filename}`);
+      if (request !== logEditorRequest || parentDialog?.open === false || document.documentElement.dataset.studioPaused === 'true') return;
       existing = parseLogMarkdown(file.content);
       existingSha = file.sha;
       setDockMessage('编辑模式');
     } catch (err) {
-      setDockMessage(errorText(err), { error: true });
+      if (request !== logEditorRequest || parentDialog?.open === false) return;
+      if (parentDialog) {
+        openModal({ title: '无法打开随记', build: (body) => body.append(el('p', 'studio-error', errorText(err))) });
+      } else {
+        setDockMessage(errorText(err), { error: true });
+      }
       return;
     }
   }
@@ -1283,16 +1162,62 @@ async function openLogEditor(filename?: string, rowEl?: HTMLElement) {
   editTab.type = 'button';
   const prevTab = el('button', 'button', '预览');
   prevTab.type = 'button';
-  switchBar.append(editTab, prevTab);
+  const uploadBtn = el('button', 'button', '上传图片');
+  uploadBtn.type = 'button';
+  uploadBtn.title = '选择图片文件，或直接在正文框粘贴截图 / 拖入图片';
+  const aiBtn = el('button', 'button studio-ai-btn', '✦ AI 整理');
+  aiBtn.type = 'button';
+  aiBtn.title = '根据正文速记自动生成标题、分类、简介和 Markdown 草稿';
+  const toolGroup = el('div', 'studio-mode-tools');
+  toolGroup.append(uploadBtn, aiBtn);
+  switchBar.append(editTab, prevTab, toolGroup);
 
-  const bodyField = makeTextarea('正文（支持 Markdown）', existing?.body ?? '', {
+  const toolStatus = el('p', 'studio-tool-status');
+  toolStatus.setAttribute('role', 'status');
+  toolStatus.hidden = true;
+
+  const bodyField = makeTextarea('正文（支持 Markdown · 可直接粘贴或拖入图片）', existing?.body ?? '', {
     rows: 7,
     required: true,
     mono: true,
-    placeholder: '记下今天的想法、读后感或学到的表达…',
+    placeholder: '记下今天的想法、贴几句速记点「✦ AI 整理」，或直接粘贴截图上传图片…',
   });
   const previewBox = el('div', 'prose studio-preview-box');
   previewBox.hidden = true;
+
+  const setToolStatus = (msg: string, error = false) => {
+    toolStatus.textContent = msg;
+    toolStatus.dataset.error = error ? 'true' : 'false';
+    toolStatus.hidden = !msg;
+  };
+
+  bindImageUploadControls({
+    textarea: bodyField.textarea,
+    uploadButton: uploadBtn,
+    getSession: () => session,
+    onStatus: (msg, statusOpts) => {
+      setToolStatus(msg, statusOpts?.error);
+      if (statusOpts?.commit && session) {
+        void trackDeploy(session, statusOpts.commit.sha, statusOpts.commit.html_url, '图片已上传');
+      }
+    },
+  });
+
+  attachAiOrganizeControls({
+    triggerButton: aiBtn,
+    panelHost: modeWrap,
+    fields: {
+      title: title.input,
+      date: date.input,
+      tag: tag.select,
+      excerpt: excerpt.input,
+      quote: quote.textarea,
+      quoteAuthor: quoteAuthor.input,
+      body: bodyField.textarea,
+    },
+    getToken: () => session?.token,
+    onStatus: (msg, error) => setToolStatus(msg, error),
+  });
 
   editTab.addEventListener('click', () => {
     bodyField.label.hidden = false;
@@ -1305,18 +1230,20 @@ async function openLogEditor(filename?: string, rowEl?: HTMLElement) {
     bodyField.label.hidden = true;
     bodyField.textarea.required = false;
     previewBox.hidden = false;
-    previewBox.innerHTML = renderSimpleMarkdown(bodyField.textarea.value);
+    previewBox.innerHTML = renderSimpleMarkdown(bodyField.textarea.value, resolvePreviewImageUrl);
     if (!previewBox.hasChildNodes()) previewBox.textContent = '正文预览会显示在这里。';
     prevTab.classList.add('button-primary');
     editTab.classList.remove('button-primary');
   });
 
-  modeWrap.append(switchBar, bodyField.label, previewBox);
+  modeWrap.prepend(switchBar, toolStatus, bodyField.label, previewBox);
 
-  openModal({
-    title: existing ? '编辑随记' : '写一条新随记',
+  const hideAction = existing && !existing.hidden && filename ? button('隐藏随记') : undefined;
+  const editor = openModal({
+    title: existing?.hidden ? '编辑隐藏随记' : existing ? '编辑随记' : '写一条新随记',
     submitLabel: existing ? '保存修改' : '发布随记',
     dangerLabel: existing ? '删除随记' : undefined,
+    extraAction: hideAction,
     build(body) {
       body.append(title.label, row, excerpt.label, quoteRow, modeWrap);
     },
@@ -1333,6 +1260,7 @@ async function openLogEditor(filename?: string, rowEl?: HTMLElement) {
         excerpt: excerpt.input.value.trim(),
         quote: quote.textarea.value.trim(),
         quoteAuthor: quoteAuthor.input.value.trim(),
+        hidden: existing?.hidden,
         body: bodyText,
       };
 
@@ -1347,7 +1275,8 @@ async function openLogEditor(filename?: string, rowEl?: HTMLElement) {
         existingSha,
       );
 
-      updateLogDom(entry, targetName, rowEl, !existing);
+      const note: RepoLog = { name: targetName, sha: res.sha, content: md, hidden: entry.hidden === true, entry };
+      logManager?.update(note);
       void trackDeploy(active, res.commit.sha, res.commit.html_url, `随记「${entry.title}」已保存`);
     },
     onDanger: existing && filename && existingSha
@@ -1360,46 +1289,79 @@ async function openLogEditor(filename?: string, rowEl?: HTMLElement) {
             `删除随记：${existing.title}`,
             existingSha,
           );
-          if (document.querySelector('[data-studio-log-article]')) {
+          logManager?.remove(filename);
+          if (document.querySelector(`[data-studio-log-article="${CSS.escape(filename)}"]`)) {
             void trackDeploy(active, commit.sha, commit.html_url, '随记已删除');
             window.setTimeout(() => { window.location.href = '/log/'; }, 900);
           } else {
-            rowEl?.remove();
             void trackDeploy(active, commit.sha, commit.html_url, '随记已删除');
           }
         }
       : undefined,
   });
+  if (hideAction && filename && existing && existingSha) {
+    const savedTitle = existing.title;
+    let dirty = false;
+    editor.addEventListener('input', () => { dirty = true; });
+    const sha = existingSha;
+    hideAction.addEventListener('click', () => logManager?.hide(filename, savedTitle, {
+      sha, onHidden: () => editor.close(), dirty,
+    }));
+  }
 }
 
 function updateLogDom(
-  entry: LogEntryInput,
+  entry: PublishedNote,
   filename: string,
-  rowEl: HTMLElement | undefined,
-  isNew: boolean,
 ) {
   const slug = filename.replace(/\.md$/, '');
-  const article = document.querySelector<HTMLElement>('[data-studio-log-article]');
+  const dateLabel = entry.date?.replaceAll('-', '.') ?? '';
+  const article = document.querySelector<HTMLElement>(`[data-studio-log-article="${CSS.escape(filename)}"]`);
   if (article) {
     const h1 = article.querySelector('h1');
     const timeEl = article.querySelector('.entry-meta time');
     const tagEl = article.querySelector('.entry-meta .tag');
     const prose = article.querySelector('.prose');
     if (h1) h1.textContent = entry.title;
-    if (timeEl) timeEl.textContent = entry.date.replaceAll('-', '.');
-    if (tagEl) tagEl.textContent = entry.tag;
-    if (prose) prose.innerHTML = renderSimpleMarkdown(entry.body);
+    if (timeEl && entry.date) {
+      timeEl.textContent = dateLabel;
+      timeEl.setAttribute('datetime', entry.date);
+    }
+    if (tagEl && entry.tag) tagEl.textContent = entry.tag;
+    if (prose && entry.body !== undefined) prose.innerHTML = renderSimpleMarkdown(entry.body);
     flashElement(article);
     return;
   }
 
-  if (rowEl && !isNew) {
+  const rowEl = document.querySelector<HTMLElement>(`[data-studio-log="${CSS.escape(filename)}"]`) ?? undefined;
+  if (rowEl) {
     const t = rowEl.querySelector('time');
     const tagEl = rowEl.querySelector('.tag');
     const link = rowEl.querySelector('a');
-    if (t) t.textContent = entry.date.replaceAll('-', '.');
-    if (tagEl) tagEl.textContent = entry.tag;
+    if (t && entry.date) {
+      t.textContent = dateLabel;
+      t.dateTime = entry.date;
+    }
+    if (tagEl && entry.tag) tagEl.textContent = entry.tag;
     if (link) link.textContent = entry.title;
+    if (rowEl.hasAttribute('data-category')) {
+      rowEl.dataset.category = entry.tag ?? '';
+      const card = rowEl.querySelector('.log-timeline-card');
+      for (const [selector, name, className, value] of [
+        ['.entry-description', 'p', 'entry-description', entry.excerpt],
+        ['.quote-preview', 'blockquote', 'quote quote-preview', entry.quote],
+      ] as const) {
+        card?.querySelector(selector)?.remove();
+        if (value) {
+          const detail = el(name, className, value);
+          if (name === 'blockquote' && entry.tag === 'English') detail.lang = 'en';
+          card?.append(detail);
+        }
+      }
+    }
+    if (rowEl.parentElement?.matches('[data-studio-log-list]')) {
+      placeLogTimelineRow(rowEl.parentElement, rowEl, filename, entry.date ?? '');
+    }
     flashElement(rowEl);
     return;
   }
@@ -1408,11 +1370,11 @@ function updateLogDom(
   if (homeLogList) {
     const li = el('li', 'log-row');
     li.dataset.studioLog = filename;
-    const t = el('time', '', entry.date.replaceAll('-', '.'));
-    t.setAttribute('datetime', entry.date);
+    const t = el('time', '', dateLabel);
+    if (entry.date) t.dateTime = entry.date;
     const a = el('a', '', entry.title);
-    a.href = `/log/${slug}/`;
-    li.append(t, el('span', 'tag', entry.tag), a);
+    a.href = `/log/${encodeURIComponent(slug)}/`;
+    li.append(t, el('span', entry.tag ? 'tag' : '', entry.tag), a);
     decorateLogRow(li);
     homeLogList.prepend(li);
     flashElement(li);
@@ -1422,25 +1384,33 @@ function updateLogDom(
   const fullLogList = document.querySelector<HTMLElement>('[data-studio-log-list]');
   if (fullLogList) {
     const li = el('li', 'log-timeline-item');
-    li.dataset.category = entry.tag;
+    li.dataset.category = entry.tag ?? '';
     li.dataset.studioLog = filename;
     const dot = el('span', 'log-timeline-dot');
     dot.setAttribute('aria-hidden', 'true');
     const art = el('article', 'log-timeline-card');
     const meta = el('p', 'entry-meta');
-    const t = el('time', '', entry.date.replaceAll('-', '.'));
-    t.setAttribute('datetime', entry.date);
-    meta.append(t, el('span', 'tag', entry.tag));
+    if (entry.date) {
+      const t = el('time', '', dateLabel);
+      t.dateTime = entry.date;
+      meta.append(t);
+    }
+    if (entry.tag) meta.append(el('span', 'tag', entry.tag));
     const h2 = el('h2');
     const a = el('a', '', entry.title);
-    a.href = `/log/${slug}/`;
+    a.href = `/log/${encodeURIComponent(slug)}/`;
     h2.append(a);
-    art.append(meta, h2);
+    if (meta.hasChildNodes()) art.append(meta);
+    art.append(h2);
     if (entry.excerpt) art.append(el('p', 'entry-description', entry.excerpt));
-    if (entry.quote) art.append(el('blockquote', 'quote quote-preview', entry.quote));
+    if (entry.quote) {
+      const quote = el('blockquote', 'quote quote-preview', entry.quote);
+      if (entry.tag === 'English') quote.lang = 'en';
+      art.append(quote);
+    }
     li.append(dot, art);
     decorateLogRow(li);
-    fullLogList.prepend(li);
+    placeLogTimelineRow(fullLogList, li, filename, entry.date ?? '');
     flashElement(art);
   }
 }
@@ -1684,7 +1654,10 @@ function decorateLogRow(node: HTMLElement) {
   const filename = node.dataset.studioLog;
   if (!filename) return;
   attachCardActions(node, [
-    createIconButton('✎', '编辑随记', () => { void openLogEditor(filename, node); }),
+    createIconButton('✎', '编辑随记', () => { void openLogEditor(filename); }),
+    createIconButton('隐藏', '隐藏随记', () => {
+      logManager?.hide(filename, node.querySelector('a')?.textContent ?? filename);
+    }),
   ]);
 }
 
@@ -1765,7 +1738,10 @@ function injectInlineControls() {
     if (header) {
       const actions = el('span', 'studio-inline-actions');
       actions.append(
-        createIconButton('✎ 编辑这篇', '编辑这篇随记', () => { void openLogEditor(file, article); }),
+        createIconButton('✎ 编辑这篇', '编辑这篇随记', () => { void openLogEditor(file); }),
+        createIconButton('隐藏这篇', '隐藏这篇随记', () => {
+          logManager?.hide(file, article.querySelector('h1')?.textContent ?? file);
+        }),
       );
       header.querySelector('.entry-meta')?.append(actions);
     }
@@ -1821,6 +1797,9 @@ function setPaused(paused: boolean) {
   if (dockStatus && (dockStatus.textContent === '编辑模式' || dockStatus.textContent === '预览中')) {
     dockStatus.textContent = paused ? '预览中' : '编辑模式';
   }
+  if (dockStudioBtn) dockStudioBtn.hidden = paused;
+  if (paused) refreshLogFilter();
+  else logManager?.resume();
 }
 
 function mountDock() {
@@ -1828,6 +1807,7 @@ function mountDock() {
   dockEl.setAttribute('aria-label', '站内编辑状态');
   dockDot = el('span', 'studio-dock-dot');
   dockStatus = el('span', 'studio-dock-status', '编辑模式');
+  dockStatus.setAttribute('role', 'status');
   dockLink = el('a', 'studio-dock-link');
   dockLink.target = '_blank';
   dockLink.rel = 'noopener noreferrer';
@@ -1839,6 +1819,10 @@ function mountDock() {
     const isPaused = document.documentElement.dataset.studioPaused === 'true';
     setPaused(!isPaused);
   });
+
+  dockStudioBtn = button('发布台', 'studio-dock-btn studio-dock-publish');
+  dockStudioBtn.setAttribute('aria-haspopup', 'dialog');
+  dockStudioBtn.addEventListener('click', () => logManager?.open());
 
   const logoutBtn = el('button', 'studio-dock-btn', '退出');
   logoutBtn.type = 'button';
@@ -1852,7 +1836,7 @@ function mountDock() {
     window.location.reload();
   });
 
-  dockEl.append(dockDot, dockStatus, dockLink, dockToggleBtn, logoutBtn);
+  dockEl.append(dockDot, dockStatus, dockLink, dockStudioBtn, dockToggleBtn, logoutBtn);
   document.body.append(dockEl);
 
   let savedPaused = false;
@@ -1862,7 +1846,14 @@ function mountDock() {
 
 function mountStudio() {
   if (mounted || !session) return;
+  const active = session;
   mounted = true;
+  logManager = createLogManager(active, {
+    edit: openLogEditor,
+    showPublished: updateLogDom,
+    track: (commit, label) => { void trackDeploy(active, commit.sha, commit.html_url, label); },
+    report: (message) => setDockMessage(message, { error: true }),
+  });
   injectInlineControls();
   mountDock();
 }
@@ -1880,6 +1871,7 @@ if (session) {
 window.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'e') {
     e.preventDefault();
+    if (document.querySelector('dialog[open]')) return;
     if (session) {
       setPaused(document.documentElement.dataset.studioPaused !== 'true');
     } else {

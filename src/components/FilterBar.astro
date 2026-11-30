@@ -1,36 +1,64 @@
 ---
 interface Props {
   label: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; categories?: string[] }[];
+  queryParam?: string;
 }
-const { label, options } = Astro.props;
+const { label, options, queryParam } = Astro.props;
 ---
-<div class="filter-bar" role="group" aria-label={label} data-filter-bar hidden>
+<div class="filter-bar" role="group" aria-label={label} data-filter-bar data-filter-query={queryParam} hidden>
   <button type="button" data-filter="all" aria-pressed="true">全部</button>
   {options.map((option) => (
-    <button type="button" data-filter={option.value} aria-pressed="false">{option.label}</button>
+    <button type="button" data-filter={option.value} data-filter-categories={option.categories?.join(',')} aria-pressed="false">{option.label}</button>
   ))}
 </div>
 <script>
   for (const scope of document.querySelectorAll('[data-filter-scope]')) {
     const bar = scope.querySelector<HTMLElement>('[data-filter-bar]');
     if (!bar) continue;
+    const barEl = bar;
 
-    bar.addEventListener('click', (event) => {
-      const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-filter]');
-      if (!button || !bar.contains(button)) return;
-      const buttons = Array.from(bar.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+    const query = barEl.dataset.filterQuery;
+
+    function applyFilter(button?: HTMLButtonElement | null) {
+      const buttons = Array.from(barEl.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+      const active = button ?? buttons.find((item) => item.getAttribute('aria-pressed') === 'true') ?? buttons[0];
+      if (!active) return;
+      const selected = active.dataset.filter ?? 'all';
+      const categories = (active.dataset.filterCategories ?? selected).split(',');
+      for (const option of buttons) option.setAttribute('aria-pressed', String(option === active));
       const groups = scope.querySelectorAll<HTMLElement>('[data-category]');
       const empty = scope.querySelector<HTMLElement>('[data-filter-empty]');
-      const selected = button.dataset.filter;
-      for (const option of buttons) option.setAttribute('aria-pressed', String(option === button));
       let hasResults = false;
       for (const group of groups) {
-        group.hidden = selected !== 'all' && group.dataset.category !== selected;
+        const hiddenLog = group.classList.contains('studio-hidden-timeline-item');
+        const editing = document.documentElement.dataset.studioPaused === 'false';
+        group.hidden = (hiddenLog && !editing) || (selected !== 'all' && !categories.includes(group.dataset.category ?? ''));
         if (!group.hidden) hasResults = true;
       }
       if (empty) empty.hidden = hasResults;
+    }
+
+    bar.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-filter]');
+      if (!button?.dataset.filter || !bar.contains(button)) return;
+      applyFilter(button);
+      if (query) {
+        const url = new URL(window.location.href);
+        if (button.dataset.filter === 'all') url.searchParams.delete(query);
+        else url.searchParams.set(query, button.dataset.filter);
+        history.replaceState(history.state, '', url);
+      }
     });
+    scope.addEventListener('filter:refresh', () => applyFilter());
+    if (query) {
+      const selected = new URLSearchParams(window.location.search).get(query);
+      const initial = bar.querySelector<HTMLButtonElement>(`[data-filter="${CSS.escape(selected ?? '')}"]`);
+      if (initial) applyFilter(initial);
+      else applyFilter();
+    } else {
+      applyFilter();
+    }
     bar.hidden = false;
   }
 </script>

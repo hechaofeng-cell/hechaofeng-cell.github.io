@@ -1,66 +1,76 @@
-import {
-  deleteRepoFile, findRepoFile, getRepoFile, listRepoDir, upsertRepoFile, verifyPrivateRepo, type Repo,
-} from './github-client.ts';
+import { parseLogMarkdown, readLogHidden, setLogHidden, type LogEntryInput } from './content-format.ts';
+import { getRepoFile, listRepoDir, upsertRepoFile, type Repo, type RepoFile } from './github-client.ts';
 
 export interface RepoConnection {
   repo: Repo;
   token: string;
 }
 
+export interface RepoLog extends RepoFile {
+  name: string;
+  hidden: boolean;
+  entry?: LogEntryInput;
+}
+
 export const logDirectory = 'src/content/log';
 
-export function privateLogDirectory(repo: Repo): string {
-  return `notes/${repo.owner.toLowerCase()}/${repo.name.toLowerCase()}/${encodeURIComponent(repo.branch)}`;
+function isLogName(name: string) {
+  return /^[^/\\]+\.md$/.test(name);
 }
 
-async function checkArchive(source: RepoConnection, archive: RepoConnection) {
-  if (source.repo.owner.toLowerCase() === archive.repo.owner.toLowerCase()
-    && source.repo.name.toLowerCase() === archive.repo.name.toLowerCase()) {
-    throw new Error('请使用独立的私有随记仓库。');
-  }
-  await verifyPrivateRepo(archive.repo, archive.token);
+function logPath(name: string) {
+  if (!isLogName(name)) throw new Error('随记文件名无效。');
+  return `${logDirectory}/${name}`;
 }
 
-export async function listHiddenLogs(source: RepoConnection, archive: RepoConnection): Promise<string[]> {
-  await checkArchive(source, archive);
-  const [published, saved] = await Promise.all([
-    listRepoDir(source.repo, source.token, logDirectory),
-    listRepoDir(archive.repo, archive.token, privateLogDirectory(source.repo)),
-  ]);
-  const names = new Set(published.filter((file) => file.type === 'file').map((file) => file.name));
-  return saved.filter((file) => file.type === 'file' && /^[^/\\]+\.md$/.test(file.name) && !names.has(file.name))
-    .map((file) => file.name).sort((a, b) => b.localeCompare(a));
-}
-
-export async function hideLog(source: RepoConnection, archive: RepoConnection, name: string, expectedSha: string) {
-  await checkArchive(source, archive);
-  const publicPath = `${logDirectory}/${name}`;
-  const privatePath = `${privateLogDirectory(source.repo)}/${name}`;
-  const original = await getRepoFile(source.repo, source.token, publicPath);
-  if (original.sha !== expectedSha) throw new Error('公开随记已经更新，请重新连接后再隐藏。');
-  const saved = await findRepoFile(archive.repo, archive.token, privatePath);
-  if (saved?.content !== original.content) {
-    await upsertRepoFile(archive.repo, archive.token, privatePath, original.content, `归档随记：${name}`, saved?.sha);
-  }
+export function describeLog(name: string, file: RepoFile): RepoLog {
+  const hidden = readLogHidden(file.content);
+  let entry: LogEntryInput | undefined;
   try {
-    return await deleteRepoFile(source.repo, source.token, publicPath, `隐藏随记：${name}`, original.sha);
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : 'GitHub 未确认删除。';
-    throw new Error(`私有副本已保存。公开下架尚未确认，重新连接后可检查状态。${detail}`);
+    entry = parseLogMarkdown(file.content);
+  } catch {
+    // Handwritten notes can use YAML beyond the editor’s scalar format.
   }
+  return { ...file, name, hidden, entry };
 }
 
-export async function readHiddenLog(source: RepoConnection, archive: RepoConnection, name: string) {
-  await checkArchive(source, archive);
-  return getRepoFile(archive.repo, archive.token, `${privateLogDirectory(source.repo)}/${name}`);
+export async function readRepoLog(source: RepoConnection, name: string): Promise<RepoLog> {
+  const file = await getRepoFile(source.repo, source.token, logPath(name));
+  return describeLog(name, file);
 }
 
-export async function restoreLog(source: RepoConnection, archive: RepoConnection, name: string, expectedSha: string) {
-  const saved = await readHiddenLog(source, archive, name);
-  if (saved.sha !== expectedSha) throw new Error('私密随记已经更新，请重新打开后再公开。');
-  const path = `${logDirectory}/${name}`;
-  if (await findRepoFile(source.repo, source.token, path)) {
-    throw new Error('原地址已经有公开文章。请刷新列表后检查。');
+export async function listRepoLogs(source: RepoConnection): Promise<RepoLog[]> {
+  const files = await listRepoDir(source.repo, source.token, logDirectory);
+  const names = files.filter((file) => file.type === 'file' && isLogName(file.name)).map((file) => file.name);
+  const notes: RepoLog[] = [];
+  let next = 0;
+  async function readNext() {
+    while (next < names.length) {
+      const index = next++;
+      notes[index] = await readRepoLog(source, names[index]);
+    }
   }
-  return upsertRepoFile(source.repo, source.token, path, saved.content, `重新公开随记：${name}`);
+  await Promise.all(Array.from({ length: Math.min(4, names.length) }, readNext));
+  return notes;
+}
+
+async function changeVisibility(source: RepoConnection, name: string, expectedSha: string, hidden: boolean) {
+  const file = await getRepoFile(source.repo, source.token, logPath(name));
+  if (file.sha !== expectedSha) throw new Error('随记已经更新，请重新打开随记后再试。');
+  const content = setLogHidden(file.content, hidden);
+  const note = describeLog(name, { content, sha: file.sha });
+  if (content === file.content) return { note };
+
+  const label = hidden ? '隐藏随记' : '重新公开随记';
+  const result = await upsertRepoFile(source.repo, source.token, logPath(name), content, `${label}：${name}`, expectedSha);
+  note.sha = result.sha;
+  return { note, commit: result.commit };
+}
+
+export function hideLog(source: RepoConnection, name: string, expectedSha: string) {
+  return changeVisibility(source, name, expectedSha, true);
+}
+
+export function restoreLog(source: RepoConnection, name: string, expectedSha: string) {
+  return changeVisibility(source, name, expectedSha, false);
 }

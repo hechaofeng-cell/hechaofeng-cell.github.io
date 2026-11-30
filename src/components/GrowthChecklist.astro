@@ -1,0 +1,106 @@
+<section id="growth-checklist" class="growth-checklist" aria-labelledby="growth-checklist-title" hidden>
+  <div class="growth-checklist-heading">
+    <h3 id="growth-checklist-title">成长清单</h3>
+    <p data-growth-progress></p>
+  </div>
+  <ul data-growth-list></ul>
+</section>
+
+<style>
+  .growth-checklist { margin-top: 20px; padding-top: 11px; border-top: 1px solid var(--border); }
+  .growth-checklist-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+  .growth-checklist h3 { font: 650 1.12rem/1.5 var(--font-heading); }
+  .growth-checklist-heading p { color: var(--ink-2); font-size: .8rem; }
+  .growth-checklist ul { margin-top: 5px; padding: 0; list-style: none; }
+  .growth-checklist :global(li) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 5px 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--ink);
+    font-size: .86rem;
+  }
+  .growth-checklist :global(.growth-goal) { overflow-wrap: anywhere; }
+  .growth-checklist :global(.growth-indicator) { width: 2em; color: var(--ink-2); font-size: .75rem; }
+  .growth-checklist :global([data-done] .growth-indicator) { color: var(--accent); }
+  .growth-checklist :global(time),
+  .growth-checklist :global(.growth-day) { color: var(--ink-2); font-size: .75rem; white-space: nowrap; }
+  .growth-checklist :global(.growth-day) {
+    padding: 0 3px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .growth-checklist :global(.growth-day:hover) { text-decoration: underline; }
+</style>
+
+<script>
+  import { growthStorageKey, readGrowthList } from '../lib/growth-list';
+
+  const section = document.querySelector<HTMLElement>('#growth-checklist');
+  const list = section?.querySelector<HTMLElement>('[data-growth-list]');
+  const progress = section?.querySelector<HTMLElement>('[data-growth-progress]');
+  const calendar = section?.closest('details')?.querySelector<HTMLElement>('[data-memory-dates]');
+  const timeline = section?.closest('details')?.querySelector<HTMLElement>('#memory-timeline');
+
+  function renderChecklist() {
+    if (!section || !list || !progress) return;
+    const saved = readGrowthList();
+    const items = saved.visible ? saved.items.filter((item) => !item.hidden) : [];
+    section.hidden = items.length === 0;
+    progress.textContent = `已完成 ${items.filter((item) => item.done).length} / ${items.length}`;
+    const dates = new Map([...calendar?.querySelectorAll<HTMLButtonElement>('[data-memory-date]') ?? []]
+      .map((button) => [button.dataset.memoryDate, button]));
+
+    list.replaceChildren(...items.map(({ title, date, done }) => {
+      const row = document.createElement('li');
+      row.toggleAttribute('data-done', done);
+      const indicator = document.createElement('span');
+      indicator.className = 'growth-indicator';
+      indicator.textContent = done ? '完成' : '待办';
+      const goal = document.createElement('span');
+      goal.className = 'growth-goal';
+      goal.textContent = title;
+      row.append(indicator, goal);
+      if (date) {
+        const time = document.createElement('time');
+        time.dateTime = date;
+        time.textContent = date.startsWith('2026-11-') ? date.slice(5).replace('-', '/') : date.replaceAll('-', '/');
+        const calendarDate = dates.get(date);
+        if (calendarDate) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'growth-day';
+          button.setAttribute('aria-label', `查看 ${time.textContent} 的随记`);
+          button.setAttribute('aria-controls', 'memory-timeline');
+          button.append(time);
+          button.addEventListener('click', () => {
+            if (calendarDate.getAttribute('aria-pressed') !== 'true') calendarDate.click();
+            calendarDate.focus({ preventScroll: true });
+            timeline?.scrollIntoView({ block: 'nearest' });
+          });
+          row.append(button);
+        } else {
+          row.append(time);
+        }
+      }
+      return row;
+    }));
+  }
+
+  if (section) {
+    renderChecklist();
+    window.addEventListener('storage', (event) => {
+      if (event.key === growthStorageKey || event.key === null) renderChecklist();
+    });
+  }
+</script>

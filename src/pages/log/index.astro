@@ -19,7 +19,14 @@ const logMeta = `${String(entries.length).padStart(2, '0')} ENTRIES · ENGLISH /
     addKind="log"
   />
   <div class="page-content page-body" data-filter-scope data-reveal>
-    <FilterBar label="筛选随记" options={logTags.map((tag) => ({ value: tag, label: tag }))} />
+    <FilterBar
+      label="筛选随记"
+      queryParam="category"
+      options={[
+        { value: 'reading', label: '阅读与想法', categories: ['English', 'Reading'] },
+        ...logTags.map((tag) => ({ value: tag, label: tag })),
+      ]}
+    />
     <ul class="log-timeline" data-studio-log-list>
       {entries.map(({ id, data }) => (
         <li class="log-timeline-item" data-category={data.tag} data-studio-log={`${id}.md`}>
