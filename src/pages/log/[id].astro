@@ -3,13 +3,14 @@ import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import Comments from '../../components/Comments.astro';
+import projectsData from '../../data/projects.json';
 import { getLogs } from '../../lib/log';
 
 export async function getStaticPaths() {
   const entries = await getLogs();
   return entries.map((entry, index) => ({
     params: { id: entry.id },
-    props: { entry, previous: entries[index + 1], next: entries[index - 1] },
+    props: { entry, previous: entries[index + 1], next: entries[index - 1], allEntries: entries },
   }));
 }
 
@@ -17,11 +18,17 @@ interface Props {
   entry: CollectionEntry<'log'>;
   previous?: CollectionEntry<'log'>;
   next?: CollectionEntry<'log'>;
+  allEntries: CollectionEntry<'log'>[];
 }
 
-const { entry, previous, next } = Astro.props;
+const { entry, previous, next, allEntries } = Astro.props;
 const { Content } = await render(entry);
 const { data } = entry;
+const seriesProject = data.project ? projectsData.find((item) => item.id === data.project) : undefined;
+const seriesEntries = seriesProject
+  ? allEntries.filter((item) => item.data.project === seriesProject.id).reverse()
+  : [];
+const seriesIndex = seriesProject ? seriesEntries.findIndex((item) => item.id === entry.id) : -1;
 ---
 <BaseLayout title={data.title} description={data.excerpt}>
   <article data-studio-log-article={`${entry.id}.md`}>
@@ -40,6 +47,15 @@ const { data } = entry;
       </div>
     </PageHero>
     <div class="page-content page-body">
+      {seriesProject && seriesIndex >= 0 && (
+        <aside class="series-banner" aria-label="所属项目连载">
+          <div>
+            <span class="series-episode-badge">连载 {String(seriesIndex + 1).padStart(2, '0')} / {String(seriesEntries.length).padStart(2, '0')}</span>
+            <strong>{seriesProject.title}</strong>
+          </div>
+          <a class="text-link" href={`/projects/${encodeURIComponent(seriesProject.id)}/`}>查看全部连载 →</a>
+        </aside>
+      )}
       {data.quote && (
         <figure class="quote" lang={data.tag === 'English' ? 'en' : undefined}>
           <blockquote>{data.quote}</blockquote>

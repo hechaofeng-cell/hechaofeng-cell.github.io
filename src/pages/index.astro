@@ -14,6 +14,11 @@ const projects: Project[] = projectsData;
 
 const allLogs = await getLogs();
 const logs = allLogs.slice(0, 4);
+const seriesCountByProject = new Map<string, number>();
+for (const entry of allLogs) {
+  const pid = entry.data.project;
+  if (pid) seriesCountByProject.set(pid, (seriesCountByProject.get(pid) ?? 0) + 1);
+}
 const featured = projects.filter((project) => project.featured);
 const latestQuote = logs.find((entry) => entry.data.quote);
 const updated = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
@@ -87,19 +92,24 @@ const rooms = [
         <a class="section-meta" href="/projects/">全部项目 →</a>
       </SectionHeading>
       <div class="card-grid" data-studio-home-projects>
-        {featured.map((project) => (
-          <article class="card" data-studio-project={project.id}>
-            <h3><a href={`/projects/#${encodeURIComponent(project.id)}`}>{project.title}</a></h3>
-            <p class="card-note">{project.summary}</p>
-            <TagList tags={project.tags} />
-            {(webUrl(project.githubUrl) || webUrl(project.demoUrl)) && (
+        {featured.map((project) => {
+          const seriesCount = seriesCountByProject.get(project.id) ?? 0;
+          const seriesHref = `/projects/${encodeURIComponent(project.id)}/`;
+          return (
+            <article class="card" data-studio-project={project.id}>
+              <h3><a href={seriesHref}>{project.title}</a></h3>
+              <p class="card-note">{project.summary}</p>
+              <TagList tags={project.tags} />
               <div class="entry-links">
+                <a class="text-link" href={seriesHref}>
+                  {seriesCount > 0 ? `开发连载 · ${seriesCount} 篇 →` : '项目详情 →'}
+                </a>
                 {webUrl(project.githubUrl) && <a class="text-link" href={webUrl(project.githubUrl)}>GitHub</a>}
-                {webUrl(project.demoUrl) && <a class="text-link" href={webUrl(project.demoUrl)}>预览</a>}
+                {webUrl(project.demoUrl) && <a class="text-link" href={webUrl(project.demoUrl)}>在线预览</a>}
               </div>
-            )}
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
     </section>
   )}

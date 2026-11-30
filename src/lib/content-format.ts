@@ -7,11 +7,12 @@ export interface LogEntryInput {
   excerpt?: string;
   quote?: string;
   quoteAuthor?: string;
+  project?: string;
   hidden?: boolean;
   body: string;
 }
 
-const optionalFields = ['excerpt', 'quote', 'quoteAuthor'] as const;
+const optionalFields = ['excerpt', 'quote', 'quoteAuthor', 'project'] as const;
 
 export function isLogDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

@@ -185,7 +185,7 @@ function refreshLogChoices() {
 
 function fillLog(entry?: LogEntryInput) {
   const draft: LogEntryInput = entry ?? { title: '', date: localDate(), tag: 'English', body: '' };
-  for (const name of ['title', 'date', 'tag', 'excerpt', 'quote', 'quoteAuthor', 'body'] as const) {
+  for (const name of ['title', 'date', 'tag', 'project', 'excerpt', 'quote', 'quoteAuthor', 'body'] as const) {
     getLogField(name).value = draft[name] ?? '';
   }
   logFile.value = activeLog?.name ?? '';
@@ -211,6 +211,7 @@ function readLog(): LogEntryInput {
   }
   return {
     title, date, tag, body, hidden: activeLog?.hidden,
+    project: value('project') || undefined,
     excerpt: value('excerpt'), quote: value('quote'), quoteAuthor: value('quoteAuthor'),
   };
 }

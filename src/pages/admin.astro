@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import site from '../data/site.json';
+import projectsData from '../data/projects.json';
 import { logTags } from '../lib/content-format';
 import '../styles/admin.css';
 
@@ -86,6 +87,12 @@ const tabs = [
               <label>日期<input name="date" type="date" required /></label>
               <label>分类<select name="tag">{logTags.map((tag) => <option>{tag}</option>)}</select></label>
             </div>
+            <label>归属项目 <span class="admin-help">可选，不选则为普通随记</span>
+              <select name="project">
+                <option value="">不归属项目</option>
+                {projectsData.map((item) => <option value={item.id}>{item.title}</option>)}
+              </select>
+            </label>
             <label>简介 <span class="admin-help">可选</span><input name="excerpt" /></label>
             <div class="admin-grid">
               <label>摘录 <span class="admin-help">可选</span><textarea name="quote" rows="2"></textarea></label>

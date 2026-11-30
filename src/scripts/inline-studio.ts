@@ -1145,12 +1145,26 @@ async function openLogEditor(filename?: string) {
     }
   }
 
+  let projectList: Project[] = [];
+  try {
+    projectList = (await fetchJson<Project[]>(active, 'src/data/projects.json')).data;
+  } catch {
+    projectList = [];
+  }
+  const defaultProject = !existing
+    ? (document.querySelector<HTMLElement>('[data-studio-default-project]')?.dataset.studioDefaultProject ?? '')
+    : (existing.project ?? '');
+  const projectOpts: Record<string, string> = { '': '不归属项目' };
+  for (const item of projectList) projectOpts[item.id] = item.title;
+  if (defaultProject && !projectOpts[defaultProject]) projectOpts[defaultProject] = defaultProject;
+
   const title = makeInput('标题', existing?.title ?? '', { required: true, placeholder: '写下这则随记的标题' });
   const row = el('div', 'studio-row-2');
   const date = makeInput('日期', existing?.date ?? todayIso(), { type: 'date', required: true });
   const tagOpts = Object.fromEntries(logTags.map((t) => [t, t]));
-  const tag = makeSelect('分类', tagOpts, existing?.tag ?? 'English');
+  const tag = makeSelect('分类', tagOpts, existing?.tag ?? (defaultProject ? 'Code' : 'English'));
   row.append(date.label, tag.label);
+  const projectSelect = makeSelect('归属项目（可选，不选则为普通随记）', projectOpts, defaultProject);
 
   const excerpt = makeInput('简短摘要', existing?.excerpt ?? '', { hint: '可选，显示在列表中' });
   const quoteRow = el('div', 'studio-row-2');
@@ -1247,7 +1261,7 @@ async function openLogEditor(filename?: string) {
     dangerLabel: existing ? '删除随记' : undefined,
     extraAction: hideAction,
     build(body) {
-      body.append(title.label, row, excerpt.label, quoteRow, modeWrap);
+      body.append(title.label, row, projectSelect.label, excerpt.label, quoteRow, modeWrap);
     },
     async onSubmit() {
       const dateVal = date.input.value.trim();
@@ -1259,6 +1273,7 @@ async function openLogEditor(filename?: string) {
         title: title.input.value.trim(),
         date: dateVal,
         tag: (logTags.find((t) => t === tag.select.value) ?? 'Life'),
+        project: projectSelect.select.value || undefined,
         excerpt: excerpt.input.value.trim(),
         quote: quote.textarea.value.trim(),
         quoteAuthor: quoteAuthor.input.value.trim(),

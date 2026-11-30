@@ -3,6 +3,7 @@ title: "给静态小站绑上独立域名与留言板：从 5 块钱的 .xyz 到
 date: "2026-11-29"
 tag: "Code"
 excerpt: "记录用 Spaceship 购入纯数字 .xyz 域名、接入 Cloudflare DNS、搭建 MongoDB Atlas + Vercel 版 Twikoo 评论后端，并把 GitHub Pages 迁到独立域名的完整步骤与避坑备忘。"
+project: "myweb-digital-living-room"
 ---
 今天想给这个小站里的随记、项目和角落留一个访客免登录也能留言的地方。因为站点是 Astro 纯静态构建、托管在 GitHub Pages 上，没有自带后端，最后选了轻巧克制的开源评论系统 **Twikoo**。
 

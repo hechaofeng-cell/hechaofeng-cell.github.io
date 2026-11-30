@@ -13,6 +13,7 @@ export const collections = {
       excerpt: z.string().optional(),
       quote: z.string().optional(),
       quoteAuthor: z.string().optional(),
+      project: z.string().optional(),
       hidden: z.boolean().optional(),
       preview: z.boolean().optional(),
     }),

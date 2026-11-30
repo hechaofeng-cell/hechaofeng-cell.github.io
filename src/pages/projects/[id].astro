@@ -1,0 +1,115 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import TagList from '../../components/TagList.astro';
+import Comments from '../../components/Comments.astro';
+import type { Project } from '../../lib/site-data';
+import projectsData from '../../data/projects.json';
+import { extractMarkdownImages } from '../../lib/content-format';
+import { getLogs } from '../../lib/log';
+import { webUrl } from '../../lib/public-links';
+
+export async function getStaticPaths() {
+  const projects: Project[] = projectsData;
+  return projects.map((project) => ({
+    params: { id: project.id },
+    props: { project },
+  }));
+}
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+const allLogs = await getLogs();
+// Order series chronologically (Part 01 -> Part N) so readers can follow the project evolution.
+const series = allLogs
+  .filter((entry) => entry.data.project === project.id)
+  .reverse();
+const github = webUrl(project.githubUrl);
+const demo = webUrl(project.demoUrl);
+const metaText = `${project.year} · ${project.status} · ${series.length} 篇连载随记`;
+---
+<BaseLayout title={project.title} description={project.summary}>
+  <PageHero
+    scene="blueprint"
+    eyebrow="PROJECT SERIES"
+    meta={metaText}
+    title={project.title}
+    subtitle={project.summary}
+    compact={true}
+  >
+    <div slot="before" class="article-back">
+      <a class="text-link" href="/projects/">← 返回全部项目</a>
+    </div>
+    <div class="project-series-hero-meta">
+      <TagList tags={project.tags} />
+      {(github || demo) && (
+        <div class="entry-links">
+          {github && <a class="text-link" href={github}>GitHub 仓库 ↗</a>}
+          {demo && <a class="text-link" href={demo}>在线预览 ↗</a>}
+        </div>
+      )}
+    </div>
+  </PageHero>
+
+  <div class="page-content page-body" data-reveal>
+    <div class="section-heading">
+      <div>
+        <p class="section-label" lang="en">SERIES</p>
+        <h2 data-studio-add="log" data-studio-default-project={project.id}>开发连载</h2>
+      </div>
+      <span class="section-meta" lang="en">{String(series.length).padStart(2, '0')} ENTRIES</span>
+    </div>
+
+    {series.length > 0 ? (
+      <ul class="log-timeline" data-studio-log-list>
+        {series.map((entry, idx) => {
+          const { id, data } = entry;
+          const images = extractMarkdownImages(entry.body ?? '');
+          const previewImages = images.slice(0, 3);
+          return (
+            <li class="log-timeline-item" data-category={data.tag} data-studio-log={`${id}.md`}>
+              <span class="log-timeline-dot" aria-hidden="true"></span>
+              <article class:list={['log-timeline-card', { 'has-media': images.length > 0 }]}>
+                <div class="log-timeline-body">
+                  <p class="entry-meta">
+                    <span class="series-episode-badge">连载 {String(idx + 1).padStart(2, '0')}</span>
+                    <time datetime={data.date}>{data.date.replaceAll('-', '.')}</time>
+                    <span class="tag">{data.tag}</span>
+                  </p>
+                  <h2><a href={`/log/${id}/`}>{data.title}</a></h2>
+                  {data.excerpt && <p class="entry-description">{data.excerpt}</p>}
+                  {data.quote && <blockquote class="quote quote-preview" lang={data.tag === 'English' ? 'en' : undefined}>{data.quote}</blockquote>}
+                </div>
+                {images.length > 0 && (
+                  <a class="log-card-media" href={`/log/${id}/`} aria-label={`查看「${data.title}」中的 ${images.length} 张图片`}>
+                    <div class="log-photo-stack" data-stacked={images.length > 1 ? 'true' : 'false'}>
+                      {previewImages.map((image, i) => (
+                        <figure class="log-photo-frame" data-layer={i}>
+                          <img src={image.url} alt={image.alt} loading="lazy" decoding="async" />
+                        </figure>
+                      ))}
+                      {images.length > 1 && <span class="log-photo-count">{images.length} 张</span>}
+                    </div>
+                  </a>
+                )}
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+    ) : (
+      <p class="card-note">这个项目还没有归档的开发随记。在写随记时选择归属此项目，就会自动出现在连载目录里。</p>
+    )}
+
+    <Comments
+      path={`/projects/${project.id}/`}
+      kicker="DISCUSS"
+      title={`聊聊 ${project.title}`}
+      intro="关于这个项目的任何想法、建议或提问，都可以留在这里。"
+      narrow={true}
+    />
+  </div>
+</BaseLayout>

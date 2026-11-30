@@ -3,6 +3,7 @@ title: "Atoll 二创笔记：把 Codex 监控、窗口缩略图与硬件状态�
 date: "2026-11-30"
 tag: "Code"
 excerpt: "基于开源项目 Ebullioscopic/Atoll（GPL-3.0）的个人二次开发记录：新增 Codex 本机与 SSH 远程监控/用量/通知、缩略图窗口切换器、折叠态硬件监控，并记录 2026-11-30 的全链路内存与 CPU 性能调优。"
+project: "atoll-fork"
 ---
 > **二创说明**：本项目是基于开源项目 [Ebullioscopic/Atoll](https://github.com/Ebullioscopic/Atoll)（GPL-3.0 协议）进行的个人二次开发，完整保留原项目版权声明与开源协议，源码已同步托管至 [hechaofeng-cell/Atoll](https://github.com/hechaofeng-cell/Atoll)。
 
