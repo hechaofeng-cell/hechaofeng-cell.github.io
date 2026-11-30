@@ -1,6 +1,6 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   applyCors, callChatModel, checkRateLimit, extractBearerToken, parseJsonObject, verifyAdminToken,
+  type VercelRequest, type VercelResponse,
 } from './_shared.js';
 
 interface ContextNote {

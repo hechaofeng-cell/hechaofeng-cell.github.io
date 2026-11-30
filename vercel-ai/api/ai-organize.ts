@@ -1,5 +1,7 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { applyCors, callChatModel, extractBearerToken, parseJsonObject, verifyAdminToken } from './_shared.js';
+import {
+  applyCors, callChatModel, extractBearerToken, parseJsonObject, verifyAdminToken,
+  type VercelRequest, type VercelResponse,
+} from './_shared.js';
 
 const VALID_TAGS = new Set(['English', 'Reading', 'Code', 'Life']);
 
