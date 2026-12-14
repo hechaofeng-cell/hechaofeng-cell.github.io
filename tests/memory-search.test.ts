@@ -78,3 +78,16 @@ test('reserves room for both months when one has many stronger matches', () => {
   const results = searchMemoryIndex([...sample, calendar[4]], '11 月和 12 月分别做了什么 Swift 项目', 2);
   assert.deepEqual(results.map(item => item.date.slice(0, 7)).sort(), ['2026-11', '2026-12']);
 });
+
+test('retrieves a conclusion beyond the previous 2600-character cutoff', () => {
+  const long = {...sample[0],content:'## 背景\n' + '记录一些普通的日子。'.repeat(600) + '\n## 解决方案\n修复了渲染管线的泄漏。'};
+  const [result] = searchMemoryIndex([long,...sample.slice(1)],'渲染管线泄漏');
+  assert.match(result.content,/解决方案/);
+  assert.ok(result.content.length < 2400);
+});
+
+test('matches a paraphrase using a local concept even without a shared bigram', () => {
+  const item = {...sample[1],title:'记录',excerpt:'',content:'刘海区域的窗口切换'};
+  assert.equal(searchMemoryIndex([sample[2],item],'Dynamic Island',1,false)[0]?.id,item.id);
+  assert.equal(searchMemoryIndex(sample,'宇宙飞船',5,false).length,0);
+});

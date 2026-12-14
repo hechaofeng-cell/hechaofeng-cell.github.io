@@ -110,7 +110,7 @@ export async function askMemoryTree(
           id: String(item.id ?? ''),
           title: String(item.title ?? ''),
           date: String(item.date ?? ''),
-          url: typeof item.url === 'string' && item.url.startsWith('/') ? item.url : undefined,
+          url: typeof item.url === 'string' && item.url.startsWith('/log/') ? item.url : undefined,
         }))
       : [],
   };

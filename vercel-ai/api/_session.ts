@@ -21,20 +21,29 @@ export function writeSession(res: VercelResponse, token: string) {
     const iv = randomBytes(12);
     const cipher = createCipheriv('aes-256-gcm', key(), iv);
     const data = JSON.stringify({ token, expires: Date.now() + lifetime * 1000 });
-    value = Buffer.concat([iv, cipher.update(data), cipher.final(), cipher.getAuthTag()]).toString('base64url');
+    value = Buffer.concat([iv, cipher.update(data), cipher.final(), cipher.getAuthTag()]).toString(
+      'base64url',
+    );
   }
-  res.setHeader('Set-Cookie', cookie + '=' + value + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + (token ? lifetime : 0));
+  res.setHeader(
+    'Set-Cookie',
+    cookie + '=' + value + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=' + (token ? lifetime : 0),
+  );
 }
 
 export function readSession(req: VercelRequest): string {
   if (!studioOrigin(req) || typeof req.headers.cookie !== 'string') return '';
-  const raw = req.headers.cookie.split(/;\s*/).find(part => part.startsWith(cookie + '='));
+  const raw = req.headers.cookie.split(/;\s*/).find((part) => part.startsWith(cookie + '='));
   if (!raw) return '';
   try {
     const data = Buffer.from(raw.slice(cookie.length + 1), 'base64url');
     const decipher = createDecipheriv('aes-256-gcm', key(), data.subarray(0, 12));
     decipher.setAuthTag(data.subarray(-16));
-    const session = JSON.parse(Buffer.concat([decipher.update(data.subarray(12, -16)), decipher.final()]).toString());
+    const session = JSON.parse(
+      Buffer.concat([decipher.update(data.subarray(12, -16)), decipher.final()]).toString(),
+    );
     return session.expires > Date.now() ? session.token : '';
-  } catch { return ''; }
+  } catch {
+    return '';
+  }
 }

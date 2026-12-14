@@ -364,6 +364,8 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
     const question = rawQuestion.trim();
     if (!question || asking || !askStatus || !askResult || !askAnswer || !askSubmit) return;
     asking = true;
+    askResult.hidden = true;
+    askSources?.replaceChildren();
     askSubmit.disabled = true;
     askSubmit.textContent = '检索中…';
     askStatus.hidden = false;
@@ -372,7 +374,7 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
 
     try {
       const index = await loadPublicIndex(question);
-      const matched = searchMemoryIndex(index, question, 5);
+      const matched = searchMemoryIndex(index, question, 5, false);
       const endpoint = getAiEndpoint();
 
       if (!endpoint || !matched.length) {
@@ -399,7 +401,12 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
       });
       askStatus.hidden = true;
       askAnswer.innerHTML = renderSimpleMarkdown(result.answer);
-      renderSources(result.sources);
+      const cited = new Set(result.sources.map(item => item.id));
+      renderSources(matched.filter(item => cited.has(item.id)));
+      if (!cited.size) {
+        askStatus.hidden = false;
+        askStatus.textContent = '这次回答没有标注可核对的原文。';
+      }
       askResult.hidden = false;
     } catch (error) {
       askStatus.textContent = error instanceof Error ? error.message : '问答暂时不可用，请稍后重试。';

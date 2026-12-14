@@ -139,6 +139,13 @@ const tabs = [
           <div id="private-photos"></div>
           <div class="admin-actions"><button class="button button-primary" id="private-save" type="button">保存到私有仓库</button></div>
           <p role="status" class="admin-status"></p>
+          <details class="admin-stack">
+            <summary>向已保存的私人笔记提问</summary>
+            <p class="admin-help">先在浏览器里查找相关段落。仅在你确认后，问题和匹配片段才会发送至当前 AI 服务。草稿与图片文件不参与问答。</p>
+            <label>问题<input type="search" id="private-question" maxlength="500" /></label>
+            <button type="button" class="button" id="private-ask">检索并确认</button>
+            <div id="private-answer" style="white-space:pre-wrap" aria-live="polite"></div>
+          </details>
         </fieldset>
       </section>
       <section id="panel-now" role="tabpanel" aria-labelledby="tab-now" hidden>

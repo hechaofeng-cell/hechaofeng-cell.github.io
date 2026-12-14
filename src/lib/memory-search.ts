@@ -1,3 +1,4 @@
+import { rankPassages } from './passages.ts';
 export interface PublicMemoryIndexItem {
   id: string;
   url: string;
@@ -18,26 +19,13 @@ const TAG_SYNONYMS: Record<string, string[]> = {
   Life: ['生活', '日常', '羽毛球', '打球', '游戏', 'life'],
 };
 
-function tokenize(query: string): string[] {
-  const normalized = query.toLowerCase().trim();
-  const tokens = new Set<string>();
-  const ascii = normalized.match(/[a-z0-9]{2,}/g) ?? [];
-  for (const word of ascii) tokens.add(word);
-
-  const cjkRuns = normalized.match(/[\u4e00-\u9fff]+/g) ?? [];
-  for (const run of cjkRuns) {
-    if (run.length <= 4) tokens.add(run);
-    for (let i = 0; i < run.length - 1; i++) {
-      tokens.add(run.slice(i, i + 2));
-    }
-  }
-  return [...tokens];
-}
-
 // Month numbers without a year apply across years. A year carries over in "2026 年 11 月和 12 月".
 export function requestedMonths(query: string): Set<number> {
   // Normalize shorthand such as "11 至 12 月" before parsing.
-  query = query.replace(/(?<![\d./-])(1[0-2]|0?[1-9])(?=\s*(?:至|到|和|、|~|～|-)\s*(?:1[0-2]|0?[1-9])\s*月)/g, '$1月');
+  query = query.replace(
+    /(?<![\d./-])(1[0-2]|0?[1-9])(?=\s*(?:至|到|和|、|~|～|-)\s*(?:1[0-2]|0?[1-9])\s*月)/g,
+    '$1月',
+  );
   const months = new Set<number>();
   const pattern = /(?<!\d)(?:(20\d{2})\s*[-./年]\s*(1[0-2]|0?[1-9])(?!\d)\s*月?|(1[0-2]|0?[1-9])\s*月)/g;
   let previous: { end: number; year: number; month: number } | undefined;
@@ -70,36 +58,33 @@ export function searchMemoryIndex(
   entries: PublicMemoryIndexItem[],
   question: string,
   limit = 5,
+  allowFallback = true,
 ): PublicMemoryIndexItem[] {
   const q = question.trim().toLowerCase();
   if (!q || !entries.length || limit <= 0) return [];
 
-  const tokens = tokenize(q);
   const months = requestedMonths(q);
 
-  const candidates = months.size ? entries.filter(({ date }) => {
-    const [year, month] = date.split('-').map(Number);
-    return months.has(month) || months.has(year * 12 + month);
-  }) : entries;
+  const candidates = months.size
+    ? entries.filter(({ date }) => {
+        const [year, month] = date.split('-').map(Number);
+        return months.has(month) || months.has(year * 12 + month);
+      })
+    : entries;
+  const ranking = rankPassages(candidates, q);
   const scored = candidates.map((entry) => {
     let score = months.size ? 1 : 0;
-    const title = entry.title.toLowerCase();
-    const excerpt = entry.excerpt.toLowerCase();
-    const content = entry.content.toLowerCase();
-    const quote = entry.quote.toLowerCase();
-
-    const tagKeywords = TAG_SYNONYMS[entry.tag] ?? [];
-    for (const kw of tagKeywords) {
-      if (q.includes(kw)) score += 3;
+    const hits = ranking.get(entry.id)!;
+    score += hits[0].score;
+    if (TAG_SYNONYMS[entry.tag]?.some((keyword) => q.includes(keyword))) score += 1;
+    if (hits.length > 1) {
+      const content = hits
+        .slice(0, 2)
+        .sort((a, b) => a.index - b.index)
+        .map((hit) => hit.text)
+        .join('\n…\n');
+      return { entry: { ...entry, content }, score };
     }
-
-    for (const token of tokens) {
-      if (title.includes(token)) score += 5;
-      if (excerpt.includes(token)) score += 3;
-      if (quote.includes(token)) score += 2;
-      if (content.includes(token)) score += 1.5;
-    }
-
     return { entry, score };
   });
 
@@ -122,8 +107,8 @@ export function searchMemoryIndex(
       if (selected.size >= limit) break;
       selected.add(entry);
     }
-    return matched.filter(entry => selected.has(entry)).slice(0, limit);
+    return matched.filter((entry) => selected.has(entry)).slice(0, limit);
   }
   if (matched.length > 0) return matched.slice(0, limit);
-  return candidates.slice(0, Math.min(3, limit));
+  return allowFallback ? candidates.slice(0, Math.min(3, limit)) : [];
 }
