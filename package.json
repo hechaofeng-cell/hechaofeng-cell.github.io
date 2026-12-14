@@ -1,7 +1,7 @@
 {
   "name": "he-digital-living-room",
   "type": "module",
-  "version": "0.1.0",
+  "version": "2.1.0",
   "private": true,
   "packageManager": "pnpm@11.24.0",
   "scripts": {
@@ -9,6 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "smoke": "node tests/browser.mjs",
     "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
@@ -16,5 +17,9 @@
     "astro": "^7.4.13",
     "twikoo": "^2.0.18",
     "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "playwright": "1.60.0"
   }
 }

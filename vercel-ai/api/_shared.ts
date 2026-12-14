@@ -24,7 +24,7 @@ export function applyCors(req: VercelRequest, res: VercelResponse): boolean {
     .map((item) => item.trim())
     .filter(Boolean);
 
-  if (origin && (configured.includes('*') || configured.includes(origin))) {
+  if (typeof origin === "string" && origin && (configured.includes('*') || configured.includes(origin))) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
@@ -40,7 +40,7 @@ export function applyCors(req: VercelRequest, res: VercelResponse): boolean {
 
 export function extractBearerToken(req: VercelRequest): string {
   const auth = req.headers.authorization;
-  if (!auth) return '';
+  if (typeof auth !== "string") return '';
   const match = auth.match(/^Bearer\s+(.+)$/i);
   return match?.[1]?.trim() ?? '';
 }
