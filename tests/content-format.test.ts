@@ -201,3 +201,8 @@ test('all Markdown files have valid frontmatter and bodies', () => {
     assert.deepEqual(parseLogMarkdown(serializeLogMarkdown(entry)), hidden ? entry : publicFields);
   }
 });
+
+test('preserves extended metadata when editing a note', () => {
+  const data = {title:'测试',date:'2026-12-14',tag:'Code' as const,body:'正文',tags:['TypeScript','测试'],related:['note-id'],updatedAt:'2026-12-14',visibility:'draft',preview:true};
+  assert.deepEqual(parseLogMarkdown(serializeLogMarkdown(data)),data);
+});

@@ -336,24 +336,7 @@ if (session) {
   mountStudio();
 }
 
-// Secret owner trigger on any public page (no UI footprint for normal visitors):
-// 1. Cmd/Ctrl + Shift + E
-// 2. Shift + Click on the header wordmark
-window.addEventListener('keydown', (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'e') {
-    e.preventDefault();
-    if (document.querySelector('dialog[open]')) return;
-    if (session) {
-      setPaused(document.documentElement.dataset.studioPaused !== 'true');
-    } else {
-      openQuickLoginModal();
-    }
-  }
-});
-
-document.querySelector('.wordmark')?.addEventListener('click', (e) => {
-  if (!(e instanceof MouseEvent) || !e.shiftKey) return;
-  e.preventDefault();
-  if (session) setPaused(false);
+export function activate(toggle: boolean) {
+  if (session) setPaused(toggle && document.documentElement.dataset.studioPaused !== 'true');
   else openQuickLoginModal();
-});
+}

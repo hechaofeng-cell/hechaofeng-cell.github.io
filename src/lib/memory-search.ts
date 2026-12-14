@@ -7,6 +7,8 @@ export interface PublicMemoryIndexItem {
   excerpt: string;
   quote: string;
   content: string;
+  project?: string;
+  tags?: string[];
 }
 
 const TAG_SYNONYMS: Record<string, string[]> = {
@@ -33,7 +35,7 @@ function tokenize(query: string): string[] {
 }
 
 // Month numbers without a year apply across years. A year carries over in "2026 年 11 月和 12 月".
-function requestedMonths(query: string): Set<number> {
+export function requestedMonths(query: string): Set<number> {
   // Normalize shorthand such as "11 至 12 月" before parsing.
   query = query.replace(/(?<![\d./-])(1[0-2]|0?[1-9])(?=\s*(?:至|到|和|、|~|～|-)\s*(?:1[0-2]|0?[1-9])\s*月)/g, '$1月');
   const months = new Set<number>();

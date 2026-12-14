@@ -152,6 +152,7 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
 <script>
   import { askMemoryTree, getAiEndpoint } from '../lib/ai-client';
   import { renderSimpleMarkdown } from '../lib/content-format';
+  import { loadPublicIndex } from '../lib/public-index';
   import { searchMemoryIndex, type PublicMemoryIndexItem } from '../lib/memory-search';
   import { initMemoryLight } from '../scripts/memory-light';
 
@@ -336,16 +337,7 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
   const askResult = page?.querySelector<HTMLElement>('[data-memory-ask-result]');
   const askAnswer = page?.querySelector<HTMLElement>('[data-memory-ask-answer]');
   const askSources = page?.querySelector<HTMLElement>('[data-memory-ask-sources]');
-  let cachedIndex: PublicMemoryIndexItem[] | undefined;
   let asking = false;
-
-  async function loadPublicIndex(): Promise<PublicMemoryIndexItem[]> {
-    if (cachedIndex) return cachedIndex;
-    const response = await fetch('/search-index.json');
-    if (!response.ok) throw new Error('无法读取公开随记索引。');
-    cachedIndex = (await response.json()) as PublicMemoryIndexItem[];
-    return cachedIndex;
-  }
 
   function renderSources(items: Array<{ title: string; date: string; url?: string }>) {
     if (!askSources) return;
@@ -379,7 +371,7 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
     askStatus.textContent = '正在公开随记里查找相关记录…';
 
     try {
-      const index = await loadPublicIndex();
+      const index = await loadPublicIndex(question);
       const matched = searchMemoryIndex(index, question, 5);
       const endpoint = getAiEndpoint();
 

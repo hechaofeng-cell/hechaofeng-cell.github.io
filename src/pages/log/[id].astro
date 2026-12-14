@@ -4,7 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import Comments from '../../components/Comments.astro';
 import projectsData from '../../data/projects.json';
-import { getLogs } from '../../lib/log';
+import { getLogs, byProject } from '../../lib/log';
 
 export async function getStaticPaths() {
   const entries = await getLogs();
@@ -26,7 +26,7 @@ const { Content } = await render(entry);
 const { data } = entry;
 const seriesProject = data.project ? projectsData.find((item) => item.id === data.project) : undefined;
 const seriesEntries = seriesProject
-  ? allEntries.filter((item) => item.data.project === seriesProject.id).reverse()
+  ? byProject(allEntries, seriesProject.id)
   : [];
 const seriesIndex = seriesProject ? seriesEntries.findIndex((item) => item.id === entry.id) : -1;
 ---

@@ -165,6 +165,7 @@ export function createLogEditors(api: StudioApi) {
         if (!bodyText.trim()) throw new Error('请填写正文内容。');
 
         const entry: LogEntryInput = {
+          ...existing,
           title: title.input.value.trim(),
           date: dateVal,
           tag: (logTags.find((t) => t === tag.select.value) ?? 'Life'),

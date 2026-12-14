@@ -6,7 +6,7 @@ import Comments from '../../components/Comments.astro';
 import type { Project } from '../../lib/site-data';
 import projectsData from '../../data/projects.json';
 import { extractMarkdownImages } from '../../lib/content-format';
-import { getLogs } from '../../lib/log';
+import { getLogs, byProject } from '../../lib/log';
 import { webUrl } from '../../lib/public-links';
 
 export async function getStaticPaths() {
@@ -24,9 +24,7 @@ interface Props {
 const { project } = Astro.props;
 const allLogs = await getLogs();
 // Order series chronologically (Part 01 -> Part N) so readers can follow the project evolution.
-const series = allLogs
-  .filter((entry) => entry.data.project === project.id)
-  .reverse();
+const series = byProject(allLogs, project.id);
 const github = webUrl(project.githubUrl);
 const demo = webUrl(project.demoUrl);
 const metaText = `${project.year} · ${project.status} · ${series.length} 篇连载随记`;

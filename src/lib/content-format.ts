@@ -8,11 +8,16 @@ export interface LogEntryInput {
   quote?: string;
   quoteAuthor?: string;
   project?: string;
+  tags?: string[];
+  related?: string[];
+  updatedAt?: string;
+  visibility?: string;
+  preview?: boolean;
   hidden?: boolean;
   body: string;
 }
 
-const optionalFields = ['excerpt', 'quote', 'quoteAuthor', 'project'] as const;
+const optionalFields = ['excerpt', 'quote', 'quoteAuthor', 'project', 'updatedAt', 'visibility'] as const;
 
 export function isLogDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -42,6 +47,10 @@ export function serializeLogMarkdown(input: LogEntryInput): string {
   for (const field of optionalFields) {
     if (input[field]?.trim()) lines.push(`${field}: ${JSON.stringify(input[field])}`);
   }
+  for (const key of ['tags', 'related'] as const) {
+    if (input[key]) lines.push(key + ': ' + JSON.stringify(input[key]));
+  }
+  if (input.preview) lines.push('preview: true');
   if (input.hidden === true) lines.push('hidden: true');
   return ['---', ...lines, '---', input.body].join('\n');
 }
@@ -108,7 +117,7 @@ export function parseLogMarkdown(raw: string): LogEntryInput {
     if (/^hidden[ \t]*:/.test(line)) continue;
     const field = line.match(/^([a-zA-Z][\w-]*):[ \t]*(.*)$/);
     if (!field || fields.has(field[1])) throw new Error('随记的 YAML 字段格式有误或存在重复字段。');
-    fields.set(field[1], readScalar(field[2]));
+    fields.set(field[1], ['tags','related'].includes(field[1]) ? field[2] : readScalar(field[2]));
   }
 
   const title = fields.get('title');
@@ -119,6 +128,13 @@ export function parseLogMarkdown(raw: string): LogEntryInput {
   }
 
   const entry: LogEntryInput = { title, date, tag, body: raw.slice(frontmatter.bodyStart) };
+  if (fields.get('preview')?.toLowerCase() === 'true') entry.preview = true;
+  for (const key of ['tags', 'related'] as const) {
+    if (!fields.has(key)) continue;
+    const items = JSON.parse(fields.get(key)!);
+    if (!Array.isArray(items) || items.some(value => typeof value !== 'string')) throw new Error('请使用字符串数组。');
+    entry[key] = items;
+  }
   if (hidden !== undefined) entry.hidden = hidden;
   for (const field of optionalFields) {
     const value = fields.get(field);

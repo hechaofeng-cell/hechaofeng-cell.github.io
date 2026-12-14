@@ -202,7 +202,7 @@ function readLog(): LogEntryInput {
     throw new Error('请填写标题、有效日期、分类和 Markdown 正文。');
   }
   return {
-    title, date, tag, body, hidden: activeLog?.hidden,
+    ...activeLog?.entry, title, date, tag, body, hidden: activeLog?.hidden,
     project: value('project') || undefined,
     excerpt: value('excerpt'), quote: value('quote'), quoteAuthor: value('quoteAuthor'),
   };
