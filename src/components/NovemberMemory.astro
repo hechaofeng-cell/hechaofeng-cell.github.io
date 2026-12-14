@@ -16,17 +16,25 @@ const topics = [
   { id: 'life', tag: 'Life', label: '日常', x: 34, y: 67 },
 ] as const;
 
-const entries = logs.filter(({ data }) => data.date.startsWith('2026-11-') && !data.preview);
+const entries = logs.filter(({ data }) => !data.preview);
+const months = [...new Set(entries.map(({ data }) => data.date.slice(0, 7)))].sort().reverse();
 const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
 ---
 {entries.length > 0 && (
   <details id="november-memory" class="memory-disclosure" data-memory-disclosure>
     <summary class="memory-summary">
-      <span class="memory-summary-title">11 月回顾</span>
+      <span class="memory-summary-title">随记回顾</span>
       <span class="memory-summary-note">记忆树 · {entries.length} 篇随记</span>
       <span class="memory-chevron" aria-hidden="true"></span>
     </summary>
     <div class="memory-panel">
+      <label class="memory-period" hidden data-memory-period>
+        回顾月份
+        <select class="memory-toggle-all" data-memory-month>
+          <option value="">全部月份</option>
+          {months.map((month) => <option value={month}>{month.replace('-', ' 年 ')} 月</option>)}
+        </select>
+      </label>
       <figure class="memory-tree">
         <div class="memory-scene" data-memory-scene>
           <img
@@ -62,16 +70,16 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
         <figcaption class="memory-tree-caption">
           <p class="memory-tree-hint" data-memory-hint hidden>点击树上枝头按主题展开，或点日期查看当天记录</p>
           <div class="memory-controls-bar" data-memory-controls hidden>
-            <div class="memory-dates" role="group" aria-label="按 11 月有随记的日期筛选" data-memory-dates>
+            <div class="memory-dates" role="group" aria-label="按日期筛选" data-memory-dates>
               {dates.map((date) => (
                 <button
                   class="memory-date-button"
                   type="button"
                   data-memory-date={date}
-                  aria-label={`11 月 ${Number(date.slice(8))} 日`}
+                  aria-label={`${date.replaceAll("-", "/")}`}
                   aria-controls="memory-timeline"
                   aria-pressed="false"
-                >{date.slice(8)} 日</button>
+                >{date.slice(5).replace("-", "/")}</button>
               ))}
             </div>
             <div class="memory-actions">
@@ -82,7 +90,6 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
                 aria-pressed="false"
                 aria-controls="memory-timeline"
               >查看全部 {entries.length} 篇</button>
-              <a href="/log/2026-11-30-november-review-preview/">阅读完整回顾 <span aria-hidden="true">↗</span></a>
             </div>
           </div>
           <div class="memory-ask" data-memory-ask hidden>
@@ -173,6 +180,11 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
   openLinkedMemory();
   window.addEventListener('hashchange', openLinkedMemory);
 
+  const month = page?.querySelector<HTMLSelectElement>('[data-memory-month]');
+  function inPeriod(entry: HTMLElement) {
+    return !month?.value || entry.dataset.entryDate?.startsWith(month.value);
+  }
+
   function selectFilter(button?: HTMLButtonElement) {
     selected = button === selected ? undefined : button;
     const isAll = selected === showAll;
@@ -192,7 +204,7 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
 
     for (const entry of entries) {
       entry.hidden = Boolean(
-        !isAll && ((topic && entry.dataset.memoryEntry !== topic) || (date && entry.dataset.entryDate !== date)),
+        !inPeriod(entry) || !isAll && ((topic && entry.dataset.memoryEntry !== topic) || (date && entry.dataset.entryDate !== date)),
       );
     }
     const visible = entries.filter((entry) => !entry.hidden);
@@ -220,6 +232,26 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
   }
 
   if (branches && controls && timeline && reset) {
+    const period = page?.querySelector<HTMLElement>('[data-memory-period]');
+    if (month && period && showAll) {
+      period.hidden = false;
+      function changeMonth() {
+        selectFilter();
+        const current = entries.filter(inPeriod);
+        for (const branch of topics) {
+          const count = current.filter(entry => entry.dataset.memoryEntry === branch.dataset.memoryTopic).length;
+          branch.hidden = !count;
+          const badge = branch.querySelector('small');
+          if (badge) badge.textContent = `${count} 篇`;
+        }
+        for (const day of days) {
+          day.hidden = !day.dataset.memoryDate?.startsWith(month?.value ?? '');
+        }
+        if (showAll) showAll.textContent = `查看全部 ${current.length} 篇`;
+      }
+      month.addEventListener('change', changeMonth);
+      changeMonth();
+    }
     branches.hidden = false;
     if (hint) hint.hidden = false;
     controls.hidden = false;
@@ -290,7 +322,7 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
       const matched = searchMemoryIndex(index, question, 5);
       const endpoint = getAiEndpoint();
 
-      if (!endpoint) {
+      if (!endpoint || !matched.length) {
         askStatus.hidden = true;
         askAnswer.innerHTML = matched.length
           ? `<p>已从公开随记里找到 ${matched.length} 篇最相关记录（部署 Vercel AI 服务并在 <code>site.json</code> 填入 <code>aiEndpoint</code> 后，这里会自动结合原文生成完整回答）：</p>`

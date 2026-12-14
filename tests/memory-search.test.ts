@@ -49,3 +49,9 @@ test('returns recent fallback entries when no keyword matches', () => {
   const results = searchMemoryIndex(sample, '完全不存在的宇宙飞船', 2);
   assert.equal(results.length, 2);
 });
+
+test('keeps a month-specific question within its requested period', () => {
+  const december = { ...sample[0], date: '2026-12-14', id: 'december' };
+  assert.deepEqual(searchMemoryIndex([...sample, december], '2026年12月 Swift 项目'), [december]);
+  assert.deepEqual(searchMemoryIndex(sample, '12 月代码'), []);
+});

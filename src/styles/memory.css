@@ -475,3 +475,13 @@
   .memory-branch:hover { translate: none; }
   .memory-card:hover .memory-card-arrow { transform: none; }
 }
+
+.memory-period {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: .85rem;
+  color: var(--ink-2);
+}
+.memory-disclosure [hidden] { display: none !important; }

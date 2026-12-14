@@ -51,7 +51,8 @@ export function searchMemoryIndex(
   const tokens = tokenize(q);
   const monthHint = extractMonthHint(q);
 
-  const scored = entries.map((entry) => {
+  const candidates = monthHint ? entries.filter(entry => entry.date.includes(monthHint)) : entries;
+  const scored = candidates.map((entry) => {
     let score = 0;
     const title = entry.title.toLowerCase();
     const excerpt = entry.excerpt.toLowerCase();
@@ -81,5 +82,5 @@ export function searchMemoryIndex(
     .map((item) => item.entry);
 
   if (matched.length > 0) return matched;
-  return entries.slice(0, Math.min(3, limit));
+  return candidates.slice(0, Math.min(3, limit));
 }

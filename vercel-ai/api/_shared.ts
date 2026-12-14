@@ -24,7 +24,7 @@ export function applyCors(req: VercelRequest, res: VercelResponse): boolean {
     .map((item) => item.trim())
     .filter(Boolean);
 
-  if (origin && (configured.includes('*') || configured.includes(origin))) {
+  if (typeof origin === 'string' && origin && (configured.includes('*') || configured.includes(origin))) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
@@ -40,7 +40,7 @@ export function applyCors(req: VercelRequest, res: VercelResponse): boolean {
 
 export function extractBearerToken(req: VercelRequest): string {
   const auth = req.headers.authorization;
-  if (!auth) return '';
+  if (typeof auth !== 'string') return '';
   const match = auth.match(/^Bearer\s+(.+)$/i);
   return match?.[1]?.trim() ?? '';
 }
@@ -103,13 +103,24 @@ export async function callChatModel(
     throw new Error('服务端尚未配置 AI_API_BASE、AI_API_KEY 或 AI_MODEL。');
   }
 
-  const response = await fetch(buildCompletionsUrl(base), {
+  const astra = model === 'gpt-6.3-astra';
+  const url = astra
+    ? base.replace(/\/+$/, '').replace(/\/(chat\/completions|responses)$/, '').replace(/^(https?:\/\/[^/]+)$/, '$1/v1') + '/responses'
+    : buildCompletionsUrl(base);
+  const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
     },
-    body: JSON.stringify({
+    body: JSON.stringify(astra ? {
+      model,
+      input: messages,
+      store: false,
+      reasoning: { effort: 'low' },
+      text: { format: { type: 'json_object' } },
+      max_output_tokens: (opts?.maxTokens ?? 1800) + 2048,
+    } : {
       model,
       messages,
       temperature: opts?.temperature ?? 0.4,
@@ -123,9 +134,17 @@ export async function callChatModel(
   }
 
   const data = (await response.json()) as {
+    status?: string;
+    output?: Array<{ type: string; content?: Array<{ type: string; text?: string }> }>;
     choices?: Array<{ message?: { content?: string } }>;
   };
-  const content = data.choices?.[0]?.message?.content?.trim();
+  if (astra && data.status !== 'completed') throw new Error('模型未完成回答，请缩短内容后重试。');
+  const content = astra
+    ? data.output?.filter(item => item.type === 'message')
+        .flatMap(item => item.content ?? [])
+        .filter(part => part.type === 'output_text')
+        .map(part => part.text).join('').trim()
+    : data.choices?.[0]?.message?.content?.trim();
   if (!content) throw new Error('文字模型未返回有效内容。');
   return content;
 }
