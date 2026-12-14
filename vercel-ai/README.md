@@ -19,7 +19,3 @@
 | `ALLOWED_ORIGIN` | `https://02123456.xyz,http://127.0.0.1:4328` | 允许跨域访问的前端域名（逗号分隔） |
 
 4. 部署完成后（可选绑定自定义域名如 `https://ai.02123456.xyz`），将地址填入主站 `src/data/site.json` 的 `aiEndpoint` 字段即可生效。
-
-## GPT-6.3 Astra
-
-将 `AI_MODEL` 设为 `gpt-6.3-astra`，使用 `AI_API_BASE=https://api.openai.com/v1` 和具备该模型权限的服务端 `AI_API_KEY`，重新部署后分别验证整理和问答。自定义网关需要支持 Responses API。此分支设置低推理强度、JSON 输出和 `store: false`，未完成的回答会报错。其他模型保留原有 Chat Completions 路径。切换前请确认公开问答的费用预算。

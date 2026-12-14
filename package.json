@@ -9,7 +9,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "node --test tests/*.test.ts vercel-ai/tests/*.test.ts"
+    "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",

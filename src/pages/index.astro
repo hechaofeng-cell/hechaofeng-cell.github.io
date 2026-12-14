@@ -13,7 +13,8 @@ import { webUrl } from '../lib/public-links';
 const projects: Project[] = projectsData;
 
 const allLogs = await getLogs();
-const logs = allLogs.slice(0, 4);
+const memoryLogs = allLogs.filter(({ data }) => !data.preview);
+const logs = memoryLogs.slice(0, 3);
 const seriesCountByProject = new Map<string, number>();
 for (const entry of allLogs) {
   const pid = entry.data.project;
@@ -31,22 +32,28 @@ const rooms = [
 ];
 ---
 <BaseLayout>
-  <section class="hero-stage" data-hero-stage>
+  <section class="hero-stage home-hero" data-hero-stage>
     <canvas class="hero-canvas" data-ambient-canvas aria-hidden="true"></canvas>
     <div class="hero-inner container" data-studio-hero>
       <div class="hero-meta-bar">
         <p class="eyebrow" lang="en">{site.eyebrow}</p>
         <span class="hero-clock" lang="en" data-live-greeting>Quiet space</span>
       </div>
-      <h1 class="hero-display">{site.heroTitle}</h1>
-      <p class="hero-lead">{site.heroIntro}</p>
-      <div class="hero-foot">
-        <div class="hero-actions">
-          <a class="hero-pill hero-pill-primary" href="/log/">阅读随记 →</a>
-          <a class="hero-pill" href="/shelf/">生活角落</a>
-          <a class="hero-pill" href="/about/">关于我</a>
+      <div class="cover" class:list={{'with-tree': memoryLogs.length > 0}}>
+        <div class="cover-copy">
+          <h1 class="hero-display">{site.heroTitle === "你好，这里是我的数字客厅。" ? (<>你好，这里是<br />我的数字客厅。</>) : site.heroTitle}</h1>
+          <p class="hero-lead">{site.heroIntro}</p>
+          <div class="hero-actions">
+            <a class="hero-pill hero-pill-primary" href="/log/">阅读随记 →</a>
+            <a class="hero-pill" href="/about/">关于我</a>
+          </div>
         </div>
-        <span class="hero-hint" data-canvas-hint aria-hidden="true">轻移鼠标或轻点背景，水面会轻轻起涟漪</span>
+        {memoryLogs.length > 0 && (
+          <a class="cover-tree" href="#november-memory" aria-label="打开记忆树，按月回顾随记">
+            <img src="/memory/november-tree.webp" alt="" width="1536" height="1024" fetchpriority="high" />
+            <span>记忆树 · {memoryLogs.length} 篇随记 ↗</span>
+          </a>
+        )}
       </div>
       {latestQuote?.data.quote && (
         <a class="hero-whisper" href={`/log/${latestQuote.id}/`}>
@@ -56,6 +63,22 @@ const rooms = [
         </a>
       )}
     </div>
+  </section>
+
+  <section class="home-section" aria-labelledby="log-heading">
+    <SectionHeading id="log-heading" label="LOG" title="最近随记" addKind="log">
+      <a class="section-meta" href="/log/">查看全部 →</a>
+    </SectionHeading>
+    <ul class="log-list" data-studio-home-logs>
+      {logs.map(({ id, data }) => (
+        <li class="log-row" data-studio-log={`${id}.md`}>
+          <time datetime={data.date}>{data.date.replaceAll('-', '.')}</time>
+          <span class="tag">{data.tag}</span>
+          <a href={`/log/${id}/`}>{data.title}</a>
+        </li>
+      ))}
+    </ul>
+    {logs.length === 0 && <p class="card-note">还没有随记。</p>}
   </section>
 
   <nav class="home-rooms" aria-label="数字客厅分区">
@@ -114,24 +137,38 @@ const rooms = [
     </section>
   )}
 
-  <section class="home-section" aria-labelledby="log-heading" data-reveal>
-    <SectionHeading id="log-heading" label="LOG" title="最近随记" addKind="log">
-      <a class="section-meta" href="/log/">查看全部 →</a>
-    </SectionHeading>
-    <ul class="log-list" data-studio-home-logs>
-      {logs.map(({ id, data }) => (
-        <li class="log-row" data-studio-log={`${id}.md`}>
-          <time datetime={data.date}>{data.date.replaceAll('-', '.')}</time>
-          <span class="tag">{data.tag}</span>
-          <a href={`/log/${id}/`}>{data.title}</a>
-        </li>
-      ))}
-    </ul>
-    {logs.length === 0 && <p class="card-note">还没有随记。</p>}
-  </section>
 </BaseLayout>
 
 <style>
+  .home-hero { padding-block: clamp(28px, 4vw, 56px); }
+  .home-hero .hero-meta-bar { margin-bottom: 14px; }
+  .cover { display: grid; align-items: center; }
+  .cover.with-tree { grid-template-columns: 45% 55%; }
+  .cover .hero-display { max-width: 7em; font-size: clamp(36px, 4.4vw, 54px); line-height: 1.35; text-wrap: balance; }
+  .cover .hero-lead { font-size: 1rem; max-width: 27em; margin-block: 18px 25px; }
+  .cover-tree { display: grid; justify-items: center; font: 500 .88rem/1.6 var(--font-heading); color: var(--accent); letter-spacing: .1em; }
+  .cover-tree img {
+    width: 100%;
+    height: auto;
+    mask-image: radial-gradient(ellipse closest-side, #000 62%, transparent 100%);
+    mix-blend-mode: multiply;
+    transition: transform .5s ease;
+  }
+  :global([data-theme="dark"]) .cover-tree img { mix-blend-mode: normal; filter: brightness(.7) saturate(.8); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .cover-tree:hover img { transform: scale(1.035); }
+  }
+  [aria-labelledby="log-heading"] { border-top-color: var(--border-strong); }
+  .log-row { min-height: 64px; }
+  @media (max-width: 740px) {
+    .cover.with-tree { grid-template-columns: 1fr; gap: 10px; }
+    .home-hero .hero-inner { width: calc(100% - 48px); }
+    .home-hero .hero-clock { display: none; }
+    .home-hero .eyebrow { font-size: .62rem; }
+    .cover .hero-display { font-size: 32px; }
+    .cover .hero-lead { font-size: 15px; margin-block: 12px 18px; }
+    .cover-tree { width: min(100%, 405px); margin: auto; }
+  }
   .home-rooms {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
