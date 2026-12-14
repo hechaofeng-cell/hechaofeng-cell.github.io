@@ -1,3 +1,5 @@
+import { privateNotebook } from './private-notes';
+import { cachedSession, signIn, signOut } from '../lib/studio-session';
 import {
   buildLogFilename, isLogDate, logTags, parseLogMarkdown, renderSimpleMarkdown, serializeLogMarkdown,
   type LogEntryInput,
@@ -13,7 +15,7 @@ import { createJsonEditor, editorInfo, type EditorKey } from './admin-fields';
 import { attachAiOrganizeControls } from './ai-organize-panel';
 import { el, hideLogNotice, openModal } from './studio-dialog';
 
-const storageKey = 'he-publishing-session';
+
 const deployFallback = '已提交到 GitHub，约 30~60 秒自动生效。';
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -126,20 +128,10 @@ function sessionFromForm(): Session {
 
 function fillConnection(saved: Session) {
   for (const [name, value] of Object.entries({
-    owner: saved.repo.owner, repo: saved.repo.name, branch: saved.repo.branch, token: saved.token,
+    owner: saved.repo.owner, repo: saved.repo.name, branch: saved.repo.branch, token: '',
   })) {
     const input = connection.elements.namedItem(name);
     if (input instanceof HTMLInputElement) input.value = value;
-  }
-}
-
-function cachedSession(): Session | undefined {
-  try {
-    const value = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as Session | null;
-    if (typeof value?.token === 'string' && typeof value.repo?.owner === 'string'
-      && typeof value.repo?.name === 'string' && typeof value.repo?.branch === 'string') return value;
-  } catch {
-    return undefined;
   }
 }
 
@@ -219,6 +211,8 @@ function readLog(): LogEntryInput {
 async function connect(candidate: Session) {
   await exclusive(async () => {
     connectionMessage('正在验证仓库并读取最新内容…');
+    candidate = await signIn(candidate);
+    fillConnection(candidate);
     const { repo, token } = candidate;
     await verifyRepoAccess(repo, token);
 
@@ -248,17 +242,13 @@ async function connect(candidate: Session) {
     refreshLogChoices();
     fillLog();
     workspace.hidden = false;
+    if (location.hash === '#private') selectTab(byId('tab-private'));
     disconnect.hidden = false;
     goInlineStudio.hidden = false;
     openConnection.textContent = '仓库设置';
     connectionDialog.close();
 
     let status = `已连接 ${repo.owner}/${repo.name}（${repo.branch}），内容已更新。`;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(candidate));
-    } catch {
-      status += ' 当前浏览器无法保存令牌，刷新后需要重新连接。';
-    }
     connectionMessage(status);
   }, (error) => {
     const current = session?.repo;
@@ -267,8 +257,9 @@ async function connect(candidate: Session) {
   });
 }
 
-function clearSession() {
-  if (dirty.size && !window.confirm('退出会清除当前未保存的修改。继续退出？')) return;
+async function clearSession() {
+  if ((dirty.size || vault.isDirty()) && !window.confirm('退出会清除当前未保存的修改。继续退出？')) return;
+  try { await signOut(); } catch { connectionMessage('退出失败，请重试。',true); return; }
   ++tracking;
   session = undefined;
   dirty.clear();
@@ -286,13 +277,7 @@ function clearSession() {
   workspace.hidden = true;
   publishStatus.hidden = true;
   publishLinks.replaceChildren();
-  try {
-    localStorage.removeItem(storageKey);
-    localStorage.removeItem('he-inline-studio-paused');
-    connectionMessage('已退出，已清除本地令牌。');
-  } catch {
-    connectionMessage('已退出，但浏览器拒绝清除本地存储。', true);
-  }
+  window.location.reload();
 }
 
 type Commit = Awaited<ReturnType<typeof deleteRepoFile>>;
@@ -334,7 +319,7 @@ async function monitorDeploy(active: Session, commit: Commit, summary: string) {
 
 connection.addEventListener('submit', (event) => {
   event.preventDefault();
-  if (dirty.size && !window.confirm('重新连接会清除当前未保存的修改。继续连接？')) return;
+  if ((dirty.size || vault.isDirty()) && !window.confirm('重新连接会清除当前未保存的修改。继续连接？')) return;
   void connect(sessionFromForm());
 });
 disconnect.addEventListener('click', clearSession);
@@ -350,7 +335,10 @@ connection.addEventListener('input', () => {
   }
 });
 
+const vault = privateNotebook();
+
 function selectTab(tab: HTMLButtonElement) {
+  if (tab.id === 'tab-private') vault.load();
   for (const candidate of tabs) {
     const active = candidate === tab;
     candidate.tabIndex = active ? 0 : -1;

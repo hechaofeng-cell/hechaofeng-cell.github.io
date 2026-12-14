@@ -1,6 +1,6 @@
 import { upsertRepoBinaryFile, type Repo } from './github-client.ts';
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const MIME_TO_EXT: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
@@ -55,7 +55,7 @@ export async function uploadImageToRepo(
     throw new Error('仅支持 PNG、JPG、WebP、GIF 或 AVIF 格式的图片。');
   }
   if (file.size > MAX_IMAGE_BYTES) {
-    throw new Error('单张图片请控制在 5 MB 以内。');
+    throw new Error('单张图片请控制在 3 MB 以内。');
   }
 
   const base64 = await readFileAsBase64(file);

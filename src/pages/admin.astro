@@ -7,6 +7,7 @@ import '../styles/admin.css';
 
 const tabs = [
   { id: 'log', label: '随记' },
+  { id: 'private', label: '私人笔记' },
   { id: 'now', label: '近况' },
   { id: 'shelf', label: '角落' },
   { id: 'projects', label: '项目' },
@@ -45,13 +46,13 @@ const tabs = [
             <label>分支<input name="branch" value={site.repo.branch} required spellcheck="false" /></label>
           </div>
         </fieldset>
-        <p class="admin-help">令牌保存在当前浏览器，退出时清除。</p>
+        <p class="admin-help">令牌经本站后端验证，加密会话有效期 8 小时。私人笔记需同时授权 myweb-private-notes。</p>
         <details class="admin-token-help">
           <summary>如何创建发布令牌</summary>
           <ol>
             <li>打开 GitHub Settings → Developer settings → Personal access tokens → Fine-grained tokens。</li>
             <li>选择 Generate new token，填写名称、到期时间和仓库所属账号（Resource owner）。</li>
-            <li>在 Repository access 选择 Only select repositories，勾选 <code>hechaofeng-cell.github.io</code>。</li>
+            <li>在 Repository access 选择 Only select repositories，勾选 <code>hechaofeng-cell.github.io</code>。使用私人笔记时还需勾选 <code>myweb-private-notes</code>。</li>
             <li>将 Contents 设为 Read and write。需要查看部署状态时，将 Actions 设为 Read。</li>
           </ol>
         </details>
@@ -121,6 +122,24 @@ const tabs = [
             </div>
           </fieldset>
         </form>
+      </section>
+      <section id="panel-private" role="tabpanel" aria-labelledby="tab-private" hidden>
+        <fieldset id="vault" class="admin-card admin-stack">
+          <h2>私人笔记</h2>
+          <p class="admin-help">笔记、草稿和图片只写入私有仓库，不会进入公开网站或公开问答。图片选中后立即上传。</p>
+          <div class="admin-actions">
+            <button class="button" id="private-new" type="button">新建</button>
+            <button class="button" id="private-refresh" type="button">刷新列表</button>
+          </div>
+          <div id="private-list" class="admin-actions"></div>
+          <label>保存位置<select><option value="notes">私人笔记</option><option value="drafts">私人草稿</option></select></label>
+          <label>标题<input id="private-title" autocomplete="off" /></label>
+          <label>正文<textarea id="private-body" rows="13" autocomplete="off"></textarea></label>
+          <label>添加私人图片（最多 950 KB）<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" /></label>
+          <div id="private-photos"></div>
+          <div class="admin-actions"><button class="button button-primary" id="private-save" type="button">保存到私有仓库</button></div>
+          <p role="status" class="admin-status"></p>
+        </fieldset>
       </section>
       <section id="panel-now" role="tabpanel" aria-labelledby="tab-now" hidden>
         <form class="admin-card admin-stack" data-editor="now"></form>

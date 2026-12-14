@@ -1,3 +1,4 @@
+import { cookieSession, studioRequest } from './studio-session.ts';
 import { base64ToUtf8, utf8ToBase64 } from './content-format.ts';
 
 export interface Repo {
@@ -64,7 +65,7 @@ async function request<T>(url: URL, token: string, method = 'GET', body?: object
 
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = token === cookieSession ? await studioRequest({ action: "repo", url: url.href, method, body }) : await fetch(url, {
       method, headers, body: body ? JSON.stringify(body) : undefined,
       cache: 'no-store', signal: AbortSignal.timeout(20_000),
     });
@@ -77,7 +78,7 @@ async function request<T>(url: URL, token: string, method = 'GET', body?: object
     401: '令牌无效或已过期，请重新填写。',
     403: response.headers.get('x-ratelimit-remaining') === '0'
       ? 'GitHub API 请求次数已达上限，请稍后重试。'
-      : 'GitHub 拒绝了此操作，请检查令牌权限与分支保护规则。',
+      : '访问被拒绝，请检查仓库权限和分支。私人笔记还需要授权 myweb-private-notes 且仓库必须为私有。',
     404: '找不到仓库、分支或文件，请检查配置和令牌授权范围。',
     409: '文件版本发生冲突。请先复制未保存的修改，重新连接获取最新版本后再合并。',
     422: 'GitHub 未接受提交。请检查文件是否重名、版本是否已变更，或分支是否允许直接提交。',
@@ -158,4 +159,12 @@ export async function getLatestDeployRun(
     if (error instanceof GitHubError && [403, 404].includes(error.status)) return null;
     throw error;
   }
+}
+
+export async function getRepoBinary(repo: Repo, token: string, path: string) {
+  const url = contentsPath(repo, path);
+  url.searchParams.set('ref',repo.branch);
+  const file = await request<{encoding:string;content:string}>(url,token);
+  if (file.encoding !== 'base64' || !file.content) throw new Error('图片无法读取。');
+  return file.content.replace(/\s/g,'');
 }

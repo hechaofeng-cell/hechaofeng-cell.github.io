@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readSession, studioOrigin } from './_session.js';
 export interface VercelRequest {
   method?: string;
   headers: Record<string, string | string[] | undefined>;
@@ -19,6 +21,11 @@ const rateLimits = new Map<string, number[]>();
 
 export function applyCors(req: VercelRequest, res: VercelResponse): boolean {
   const origin = req.headers.origin;
+  if (studioOrigin(req)) {
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Origin', String(origin));
+    res.setHeader('Vary', 'Origin');
+  }
   const configured = (process.env.ALLOWED_ORIGIN ?? 'https://02123456.xyz,http://127.0.0.1:4328,http://localhost:4321')
     .split(',')
     .map((item) => item.trim())
@@ -40,7 +47,7 @@ export function applyCors(req: VercelRequest, res: VercelResponse): boolean {
 
 export function extractBearerToken(req: VercelRequest): string {
   const auth = req.headers.authorization;
-  if (typeof auth !== "string") return '';
+  if (typeof auth !== 'string') return readSession(req);
   const match = auth.match(/^Bearer\s+(.+)$/i);
   return match?.[1]?.trim() ?? '';
 }
@@ -48,7 +55,7 @@ export function extractBearerToken(req: VercelRequest): string {
 export async function verifyAdminToken(token: string): Promise<boolean> {
   if (!token || /\s/.test(token)) return false;
   const repo = (process.env.GITHUB_REPO ?? 'hechaofeng-cell/hechaofeng-cell.github.io').trim();
-  const cacheKey = `${repo}:${token.slice(-16)}`;
+  const cacheKey = `${repo}:${createHash('sha256').update(token).digest('hex')}`;
   const cached = adminCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.allowed;
 

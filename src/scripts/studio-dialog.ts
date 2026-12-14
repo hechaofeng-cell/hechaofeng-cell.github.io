@@ -2,7 +2,7 @@ export function errorText(err: unknown): string {
   return err instanceof Error ? err.message : '操作失败，请稍后重试。';
 }
 
-export const hideLogNotice = '隐藏后网站前台将不可见，原文保留在仓库中，随时可重新公开。';
+export const hideLogNotice = '隐藏后网站前台将不可见，原文仍可从公开仓库读取，随时可重新公开。';
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,

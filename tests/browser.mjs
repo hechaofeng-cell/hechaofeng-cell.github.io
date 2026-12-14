@@ -31,6 +31,39 @@ try {
     await page.goto(root+'/admin/');
     await page.click('#open-connection');
     await page.waitForSelector('dialog[open] input[type=password]');
+    // Exercise both public and private editors without sending credentials or touching a repository.
+    const files = new Map();
+    await page.route('https://ai.02123456.xyz/api/studio', async route => {
+      const request = route.request().postDataJSON();
+      const path = request.url && new URL(request.url).pathname.split('/contents/')[1];
+      let data = {};
+      if (path?.startsWith('src/data/')) {
+        const {readFileSync} = await import('node:fs');
+        data = {encoding:'base64',content:readFileSync(path).toString('base64'),sha:'base'};
+      } else if (request.method === 'PUT') {
+        assert.ok(request.url.includes('/myweb-private-notes/contents/notes/'));
+        files.set(path, request.body.content);
+        data = {content:{sha:'saved'},commit:{sha:'test'}};
+      } else if (files.has(path)) {
+        data = {encoding:'base64',content:files.get(path),sha:'saved'};
+      } else if(path) {
+        data = [...files.keys()].filter(key=>key.startsWith(path+'/')).map(key=>({type:'file',name:key.split('/')[1]}));
+      }
+      await route.fulfill({json:data, headers:{'Access-Control-Allow-Origin':root,'Access-Control-Allow-Credentials':'true'}});
+    });
+    await page.fill('[name=token]', 'fake-token-for-browser-test');
+    await page.click('#connect');
+    await page.click('#tab-private');
+    await page.fill('#private-title','测试私人笔记');
+    await page.fill('#private-body','只在本地测试');
+    await page.click('#private-save');
+    await page.waitForSelector('#private-list button');
+    assert.equal(files.size,1);
+    assert.ok(!await page.evaluate(()=>JSON.stringify(localStorage).includes('fake-token-for-browser-test')));
+    await page.reload();
+    await page.click('#tab-private');
+    await page.click('#private-list button');
+    assert.equal(await page.inputValue('#private-body').then(x=>x.trim()),'只在本地测试');
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Browser checks passed',width);

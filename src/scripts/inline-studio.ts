@@ -1,3 +1,4 @@
+import { cachedSession, signIn, signOut } from '../lib/studio-session';
 import { getLatestDeployRun, verifyRepoAccess, type Repo } from '../lib/github-client';
 import { webUrl } from '../lib/public-links';
 import { button, el, makeInput, openModal } from './studio-dialog';
@@ -8,7 +9,7 @@ import { createLogEditors } from './studio-log';
 import { createProjectEditors } from './studio-project';
 import { createProfileEditors } from './studio-profile';
 
-const SESSION_KEY = 'he-publishing-session';
+
 const PAUSED_KEY = 'he-inline-studio-paused';
 
 
@@ -34,23 +35,6 @@ const { openShelfEditor, decorateCustomShelfItem, decorateCustomCategoryHeading,
 const { openLogEditor, clearPendingLogBadges, updateLogDom, decorateLogRow } = createLogEditors(api);
 const { openProjectEditor, decorateProjectItem } = createProjectEditors(api);
 const { openHeroEditor, openNowEditor, openAboutIntroEditor, openAboutHabitEditor, openAboutSkillEditor } = createProfileEditors(api);
-
-function readSession(): Session | undefined {
-  try {
-    const raw = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null') as Session | null;
-    if (
-      typeof raw?.token === 'string' && raw.token.trim()
-      && typeof raw.repo?.owner === 'string' && raw.repo.owner.trim()
-      && typeof raw.repo?.name === 'string' && raw.repo.name.trim()
-      && typeof raw.repo?.branch === 'string' && raw.repo.branch.trim()
-    ) {
-      return raw;
-    }
-  } catch {
-    return undefined;
-  }
-  return undefined;
-}
 
 function defaultRepo(): Repo {
   const attr = document.documentElement.dataset;
@@ -125,7 +109,7 @@ function openQuickLoginModal() {
   const tip = el(
     'p',
     'studio-hint',
-    `仅保存在本机浏览器，用于直接提交到 ${repo.owner}/${repo.name}（${repo.branch}）。连接后页面上会出现「+」与编辑按钮。`,
+    `登录会话有效期 8 小时，发布到 ${repo.owner}/${repo.name}（${repo.branch}）。连接后页面上会出现「+」与编辑按钮。`,
   );
 
   openModal({
@@ -135,9 +119,10 @@ function openQuickLoginModal() {
       body.append(token.label, tip);
     },
     async onSubmit() {
-      const candidate: Session = { repo, token: token.input.value.trim() };
+      const candidate = await signIn({ repo, token: token.input.value.trim() });
+      token.input.value = "";
       await verifyRepoAccess(candidate.repo, candidate.token);
-      localStorage.setItem(SESSION_KEY, JSON.stringify(candidate));
+
       localStorage.removeItem(PAUSED_KEY);
       session = candidate;
       mountStudio();
@@ -314,16 +299,15 @@ function mountDock() {
   const logoutBtn = el('button', 'studio-dock-btn', '退出');
   logoutBtn.type = 'button';
   logoutBtn.title = '退出编辑并清除本机令牌';
-  logoutBtn.addEventListener('click', () => {
-    if (!window.confirm('退出编辑模式并清除本机保存的 GitHub 令牌？')) return;
-    try {
-      localStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(PAUSED_KEY);
-    } catch {}
+  logoutBtn.addEventListener('click', async () => {
+    if (!window.confirm('退出编辑模式？')) return;
+    try { await signOut(); } catch { setDockMessage('退出失败，请重试', {error:true}); return; }
     window.location.reload();
   });
 
-  dockEl.append(dockDot, dockStatus, dockLink, dockStudioBtn, dockToggleBtn, logoutBtn);
+  const vault = el('a', 'studio-dock-btn', '私人笔记');
+  vault.href = '/admin/#private';
+  dockEl.append(vault, dockDot, dockStatus, dockLink, dockStudioBtn, dockToggleBtn, logoutBtn);
   document.body.append(dockEl);
 
   let savedPaused = false;
@@ -347,7 +331,7 @@ function mountStudio() {
 
 /* ---------- Boot ---------- */
 
-session = readSession();
+session = cachedSession();
 if (session) {
   mountStudio();
 }

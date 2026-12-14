@@ -1,3 +1,4 @@
+import { cookieSession, studioHost } from './studio-session.ts';
 import { logTags, type LogEntryInput } from './content-format.ts';
 
 export const aiEndpointStorageKey = 'he-ai-endpoint';
@@ -48,12 +49,13 @@ function endpointUrl(endpoint: string, path: string): string {
 
 async function postJson<T>(url: string, body: object, token?: string): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (token === cookieSession && new URL(url).origin !== studioHost) throw new Error("登录后仅可使用本站 AI 服务。");
+  if (token && token !== cookieSession) headers.Authorization = `Bearer ${token}`;
 
   let response: Response;
   try {
     response = await fetch(url, {
-      method: 'POST',
+      method: 'POST', credentials: token === cookieSession ? 'include' : 'omit',
       headers,
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(30_000),
