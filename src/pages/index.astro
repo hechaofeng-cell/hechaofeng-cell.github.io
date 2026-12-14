@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import type { Project } from '../lib/site-data';
 import SectionHeading from '../components/SectionHeading.astro';
 import TagList from '../components/TagList.astro';
-import NovemberMemory from '../components/NovemberMemory.astro';
+import MemoryTree from '../components/MemoryTree.astro';
 import site from '../data/site.json';
 import now from '../data/now.json';
 import projectsData from '../data/projects.json';
@@ -106,7 +106,7 @@ const rooms = [
         </article>
       ))}
     </div>
-    <NovemberMemory logs={allLogs} />
+    <MemoryTree logs={allLogs} />
   </section>
 
   {featured.length > 0 && (

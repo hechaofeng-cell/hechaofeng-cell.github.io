@@ -79,7 +79,7 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
                   aria-label={`${date.replaceAll("-", "/")}`}
                   aria-controls="memory-timeline"
                   aria-pressed="false"
-                >{date.slice(5).replace("-", "/")}</button>
+                >{date.replaceAll("-", "/")}</button>
               ))}
             </div>
             <div class="memory-actions">
@@ -127,21 +127,21 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
           </div>
         </header>
 
-        <ol class="memory-entries">
-          {entries.map(({ id, data }, index) => (
-            <li class="memory-entry" data-memory-entry={data.tag} data-entry-date={data.date} style={`--entry-delay:${index * 40}ms`}>
-              <a class="memory-card" href={`/log/${encodeURIComponent(id)}/`}>
-                <div class="memory-card-meta">
-                  <time datetime={data.date}>{data.date.slice(5).replace('-', ' / ')}</time>
-                  <span class="memory-card-topic">{topics.find((topic) => topic.tag === data.tag)?.label}</span>
-                </div>
-                <h4>{data.title}</h4>
-                {data.excerpt && <p>{data.excerpt}</p>}
-                <span class="memory-card-arrow" aria-hidden="true">↗</span>
-              </a>
-            </li>
-          ))}
-        </ol>
+        <ol class="memory-entries" data-cards={JSON.stringify(entries.map(({ data }) => [data.date, data.tag]))}></ol>
+        <template data-memory-template>
+          <li class="memory-entry">
+            <a class="memory-card">
+              <div class="memory-card-meta">
+                <time></time>
+                <span class="memory-card-topic"></span>
+              </div>
+              <h4></h4>
+              <p></p>
+              <span class="memory-card-arrow" aria-hidden="true">↗</span>
+            </a>
+          </li>
+        </template>
+        <noscript><a href="/log/">浏览全部随记</a></noscript>
       </section>
 
       <GrowthChecklist />
@@ -167,7 +167,44 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
   const topics = [...(branches?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
   const days = [...(calendar?.querySelectorAll<HTMLButtonElement>('button') ?? [])];
   const filters = [...topics, ...days, ...(showAll ? [showAll] : [])];
-  const entries = [...(page?.querySelectorAll<HTMLElement>('[data-memory-entry]') ?? [])];
+  const list = timeline?.querySelector<HTMLOListElement>('[data-cards]');
+  const template = timeline?.querySelector<HTMLTemplateElement>('[data-memory-template]');
+  const entries: [string, string][] = JSON.parse(list?.dataset.cards ?? '[]');
+  type Card = Pick<PublicMemoryIndexItem, 'id' | 'title' | 'date' | 'tag' | 'excerpt'>;
+  const cache = new Map<string, Promise<Card[]>>();
+  let revision = 0;
+
+  function loadMonth(key: string): Promise<Card[]> {
+    const cached = cache.get(key);
+    if (cached) return cached;
+    const request = fetch(`/memory/${key}.json`).then(async response => {
+      if (!response.ok) throw new Error('无法加载随记');
+      return await response.json() as Card[];
+    }).catch(error => {
+      cache.delete(key);
+      throw error;
+    });
+    cache.set(key, request);
+    return request;
+  }
+
+  function renderCard(card: Card) {
+    const item = template!.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    item.dataset.memoryEntry = card.tag;
+    item.dataset.entryDate = card.date;
+    item.querySelector('a')!.href = `/log/${encodeURIComponent(card.id)}/`;
+    const time = item.querySelector('time')!;
+    time.dateTime = card.date;
+    time.textContent = card.date.replaceAll('-', ' / ');
+    const branch = topics.find(button => button.dataset.memoryTopic === card.tag);
+    item.querySelector('.memory-card-topic')!.textContent = branch?.querySelector('span')?.textContent ?? card.tag;
+    item.querySelector('h4')!.textContent = card.title;
+    const excerpt = item.querySelector('p')!;
+    if (card.excerpt) excerpt.textContent = card.excerpt;
+    else excerpt.remove();
+    return item;
+  }
+
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const light = page && initMemoryLight(page, reducedMotion);
   let selected: HTMLButtonElement | undefined;
@@ -179,13 +216,24 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
 
   openLinkedMemory();
   window.addEventListener('hashchange', openLinkedMemory);
-
-  const month = page?.querySelector<HTMLSelectElement>('[data-memory-month]');
-  function inPeriod(entry: HTMLElement) {
-    return !month?.value || entry.dataset.entryDate?.startsWith(month.value);
+  // Repeated navigation to the same fragment doesn't fire hashchange.
+  for (const link of document.querySelectorAll('a[href="#november-memory"]')) {
+    link.addEventListener('click', event => {
+      if (page && event instanceof MouseEvent && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+        page.open = true;
+      }
+    });
   }
 
-  function selectFilter(button?: HTMLButtonElement) {
+  const month = page?.querySelector<HTMLSelectElement>('[data-memory-month]');
+  function inPeriod([date]: [string, string]) {
+    return !month?.value || date.startsWith(month.value);
+  }
+
+  async function selectFilter(button?: HTMLButtonElement) {
+    const currentRevision = ++revision;
+    if (!list || !template || !timeline || !status) return;
+    list.replaceChildren();
     selected = button === selected ? undefined : button;
     const isAll = selected === showAll;
     const topic = selected?.dataset.memoryTopic;
@@ -202,13 +250,27 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
       return;
     }
 
-    for (const entry of entries) {
-      entry.hidden = Boolean(
-        !inPeriod(entry) || !isAll && ((topic && entry.dataset.memoryEntry !== topic) || (date && entry.dataset.entryDate !== date)),
-      );
+    const matches = (day: string, tag: string) =>
+      inPeriod([day, tag]) && (!topic || tag === topic) && (!date || day === date);
+    const keys = new Set(entries.filter(([day, tag]) => matches(day, tag)).map(([day]) => day.slice(0, 7)));
+    timeline.hidden = false;
+    status.textContent = '正在加载随记…';
+    let visible: HTMLElement[];
+    try {
+      const groups = await Promise.all([...keys].map(loadMonth));
+      if (revision !== currentRevision) return;
+      visible = groups.flat().filter(card => matches(card.date, card.tag)).map(renderCard);
+      list.replaceChildren(...visible);
+    } catch {
+      if (revision === currentRevision) {
+        status.textContent = '加载失败，请重新点击筛选项。';
+        selected = undefined;
+        button?.setAttribute('aria-pressed', 'false');
+        light?.illuminate([]);
+      }
+      return;
     }
-    const visible = entries.filter((entry) => !entry.hidden);
-    const tags = new Set(visible.map((entry) => entry.dataset.memoryEntry));
+    const tags = new Set(visible.map(entry => entry.dataset.memoryEntry));
     const litPaths: string[] = [];
     for (const branch of topics) {
       const matchesDate = Boolean((date || isAll) && tags.has(branch.dataset.memoryTopic));
@@ -217,8 +279,7 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
     }
     light?.illuminate(litPaths);
 
-    if (timeline) timeline.hidden = false;
-    entryAnimations = reducedMotion.matches ? [] : visible.map((entry, index) => entry.animate(
+    entryAnimations = reducedMotion.matches ? [] : visible.slice(0, 8).map((entry, index) => entry.animate(
       [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
       { duration: 240, delay: index * 38, easing: 'ease-out', fill: 'backwards' },
     ));
@@ -239,7 +300,7 @@ const dates = [...new Set(entries.map(({ data }) => data.date))].sort();
         selectFilter();
         const current = entries.filter(inPeriod);
         for (const branch of topics) {
-          const count = current.filter(entry => entry.dataset.memoryEntry === branch.dataset.memoryTopic).length;
+          const count = current.filter(([, tag]) => tag === branch.dataset.memoryTopic).length;
           branch.hidden = !count;
           const badge = branch.querySelector('small');
           if (badge) badge.textContent = `${count} 篇`;

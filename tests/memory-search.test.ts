@@ -55,3 +55,26 @@ test('keeps a month-specific question within its requested period', () => {
   assert.deepEqual(searchMemoryIndex([...sample, december], '2026年12月 Swift 项目'), [december]);
   assert.deepEqual(searchMemoryIndex(sample, '12 月代码'), []);
 });
+
+const calendar = ['2025-12', '2026-01', '2026-10', '2026-11', '2026-12', '2027-01']
+  .map(month => ({ ...sample[0], id: month, date: month + '-01' }));
+const lookup = (query: string) => searchMemoryIndex(calendar, query).map(item => item.id).sort();
+
+test('respects spaces around year and month without admitting other years', () => {
+  assert.deepEqual(lookup('2026 年 12 月项目'), ['2026-12']);
+  assert.deepEqual(lookup('2025年 12 月项目'), ['2025-12']);
+  assert.deepEqual(lookup('2026 年 10 月和 12 月'), ['2026-10', '2026-12']);
+});
+
+test('includes intermediate months and handles a year boundary', () => {
+  assert.deepEqual(lookup('2026.10 至 2026.12'), ['2026-10', '2026-11', '2026-12']);
+  assert.deepEqual(lookup('2026年12月到1月'), ['2026-12', '2027-01']);
+  assert.deepEqual(lookup('2025-12 到 2026-01'), ['2025-12', '2026-01']);
+  assert.deepEqual(lookup('10 至 11 月'), ['2026-10', '2026-11']);
+  assert.deepEqual(lookup('11 月至 1 月'), ['2025-12', '2026-01', '2026-11', '2026-12', '2027-01']);
+});
+
+test('reserves room for both months when one has many stronger matches', () => {
+  const results = searchMemoryIndex([...sample, calendar[4]], '11 月和 12 月分别做了什么 Swift 项目', 2);
+  assert.deepEqual(results.map(item => item.date.slice(0, 7)).sort(), ['2026-11', '2026-12']);
+});
