@@ -1,5 +1,24 @@
 [
   {
+    "id": "desksill-agent",
+    "title": "DeskSill Agent（原生 macOS 版）",
+    "summary": "基于 SwiftUI + AppKit 重构的纯原生 macOS 多智能体桌面工作台（约 13 MB、零 Swift 外部依赖）：统一管理本机与 SSH 远端 Codex / Antigravity 会话、同窗口 @点名 多智能体协作、可扩展 HTTP/ACP/CLI 智能体插件、4 档权限浮层、SWR 本地秒开缓存与原生文档检查器。",
+    "tags": [
+      "Swift",
+      "SwiftUI",
+      "macOS",
+      "Codex",
+      "Antigravity",
+      "SSH",
+      "Multi-Agent"
+    ],
+    "status": "持续维护",
+    "year": 2026,
+    "githubUrl": "https://github.com/hechaofeng-cell/DeskSill-Agent",
+    "demoUrl": "",
+    "featured": true
+  },
+  {
     "id": "myweb-digital-living-room",
     "title": "He. — 个人数字客厅",
     "summary": "基于 Astro + GitHub Pages + Vercel Serverless + Cloudflare 打造的零服务器个人小站：支持站内弹窗发布台、卡片一键隐藏/公开、截图粘贴上传、层叠图集预览、交互式记忆树，以及 AI 整理随记与「问记忆树」问答。",
