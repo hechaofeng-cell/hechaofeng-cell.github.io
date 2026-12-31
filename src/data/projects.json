@@ -55,7 +55,7 @@
   {
     "id": "inkpulse",
     "title": "InkPulse",
-    "summary": "给 macOS 版 WPS 文字、PPT 与 PDF 接入自定义大模型的轻量写作助手：流式 Diff 对比、原地替换或双语插入，借助 launchd 按需唤醒零常驻内存。",
+    "summary": "macOS 上的 WPS 写作助手。选中文字即可用本地 Siri 音色连续朗读，也能用自选模型改写、翻译，对照差异后原地替换或插入双语文本。支持 PDF 划词。",
     "tags": [
       "Node.js",
       "WPS Addon",
