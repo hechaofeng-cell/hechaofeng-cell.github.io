@@ -55,7 +55,7 @@
   {
     "id": "inkpulse",
     "title": "InkPulse",
-    "summary": "macOS 上的 WPS 写作助手。选中文字即可用本地 Siri 音色连续朗读，也能用自选模型改写、翻译，对照差异后原地替换或插入双语文本。支持 PDF 划词。",
+    "summary": "macOS 上的 WPS 写作助手。用全局浮窗截取论文公式，粘贴到 WPS 文字后还能修改分子和下标。支持 PDF 划词、本地 Siri 朗读、自选模型改写和双语对照。",
     "tags": [
       "Node.js",
       "WPS Addon",
